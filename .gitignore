@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Tests, coverage and caches
+coverage/
+.vitest/
+test-results/
+playwright-report/
+.vite/
+.eslintcache
+.oxlintcache
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Editor / IDE directories and files
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.vs/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Temporary and backup files
+*.pid
+*.bak
+*.tmp
+
+# Local agent workspace rules
+GEMINI.md
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

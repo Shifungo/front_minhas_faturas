@@ -1,0 +1,28 @@
+# Dependências e artefatos locais (reinstalados/gerados dentro da imagem)
+node_modules
+dist
+dist-ssr
+coverage
+*.tsbuildinfo
+
+# Controle de versão e editores
+.git
+.gitignore
+.github
+.vscode
+.idea
+*.swp
+
+# Arquivos de ambiente: a configuração de build entra por build-arg (VITE_API_URL)
+.env
+.env.*
+!.env.example
+
+# Logs e temporários
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Documentação (não é necessária dentro da imagem)
+README.md
