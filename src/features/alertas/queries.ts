@@ -22,6 +22,7 @@ function useInvalidarAlertas() {
 
   return () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.alertasTodos() })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.documentosTodos() })
     void queryClient.invalidateQueries({ queryKey: queryKeys.resumoDiarioTodos() })
   }
 }

@@ -17,25 +17,33 @@ import {
 
 const COMPETENCIA_AUTOMATICA = 'atual'
 
-export function chaveProjecao(competencia: string | null, meses: number) {
-  return queryKeys.fluxoCaixaProjecao(competencia ?? COMPETENCIA_AUTOMATICA, meses)
+export function chaveProjecao(
+  competencia: string | null,
+  meses: number,
+  titularId: string | null = null,
+) {
+  return queryKeys.fluxoCaixaProjecao(competencia ?? COMPETENCIA_AUTOMATICA, meses, titularId)
 }
 
-export function chaveLimites(competencia: string | null) {
-  return queryKeys.fluxoCaixaLimites(competencia ?? COMPETENCIA_AUTOMATICA)
+export function chaveLimites(competencia: string | null, titularId: string | null = null) {
+  return queryKeys.fluxoCaixaLimites(competencia ?? COMPETENCIA_AUTOMATICA, titularId)
 }
 
-export function useProjecao(competencia: string | null, meses: number) {
+export function useProjecao(
+  competencia: string | null,
+  meses: number,
+  titularId: string | null = null,
+) {
   return useQuery({
-    queryKey: chaveProjecao(competencia, meses),
-    queryFn: () => obterProjecao(meses),
+    queryKey: chaveProjecao(competencia, meses, titularId),
+    queryFn: () => obterProjecao(meses, titularId),
   })
 }
 
-export function useLimites(competencia: string | null) {
+export function useLimites(competencia: string | null, titularId: string | null = null) {
   return useQuery({
-    queryKey: chaveLimites(competencia),
-    queryFn: () => obterLimites(competencia),
+    queryKey: chaveLimites(competencia, titularId),
+    queryFn: () => obterLimites(competencia, titularId),
   })
 }
 
@@ -47,15 +55,18 @@ export function useLimites(competencia: string | null) {
  * ela não chega, a consulta fica desabilitada em vez de disparar com um valor
  * adivinhado.
  */
-export function useRelatorioCompetencia(competencia: string | null) {
+export function useRelatorioCompetencia(
+  competencia: string | null,
+  titularId: string | null = null,
+) {
   return useQuery({
-    queryKey: queryKeys.relatorio(competencia ?? COMPETENCIA_AUTOMATICA),
+    queryKey: queryKeys.relatorio(competencia ?? COMPETENCIA_AUTOMATICA, titularId),
     queryFn: () => {
       if (competencia === null || competencia === '') {
         throw new Error('Competência ausente para o relatório.')
       }
 
-      return obterRelatorioCompetencia(competencia)
+      return obterRelatorioCompetencia(competencia, titularId)
     },
     enabled: competencia !== null && competencia !== '',
   })

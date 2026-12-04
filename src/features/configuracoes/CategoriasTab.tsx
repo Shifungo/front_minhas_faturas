@@ -1,5 +1,6 @@
 import { AlertCircleIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { DataTable, type ColunaDataTable } from '@/components/DataTable'
 import { ErrorState } from '@/components/ErrorState'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -7,15 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import type { TipoCategoria } from '@/features/configuracoes/api'
+import type { CategoriaResposta, TipoCategoria } from '@/features/configuracoes/api'
 import {
   useCategoriasCadastro,
   useCriarCategoria,
@@ -30,6 +23,69 @@ const ROTULO_TIPO_CATEGORIA: Record<TipoCategoria, string> = {
   Despesa: 'Despesa',
   Receita: 'Receita',
   Transferencia: 'Transferência',
+}
+
+function criarColunasCategorias(
+  nomePorId: ReadonlyMap<string, string>,
+  removendo: boolean,
+  aoRemover: (id: string) => void,
+): readonly ColunaDataTable<CategoriaResposta>[] {
+  return [
+    {
+      id: 'nome',
+      cabecalho: 'Nome',
+      ordenarPor: (categoria) => categoria.nome,
+      classeCelula: 'font-medium',
+      celula: (categoria) => categoria.nome,
+    },
+    {
+      id: 'tipo',
+      cabecalho: 'Tipo',
+      ordenarPor: (categoria) => ROTULO_TIPO_CATEGORIA[categoria.tipo],
+      celula: (categoria) => ROTULO_TIPO_CATEGORIA[categoria.tipo],
+    },
+    {
+      id: 'categoriaPai',
+      cabecalho: 'Categoria pai',
+      ordenarPor: (categoria) =>
+        categoria.categoriaPaiId === null ? null : (nomePorId.get(categoria.categoriaPaiId) ?? null),
+      celula: (categoria) =>
+        categoria.categoriaPaiId === null ? '—' : (nomePorId.get(categoria.categoriaPaiId) ?? '—'),
+    },
+    {
+      id: 'essencial',
+      cabecalho: 'Essencial',
+      ordenarPor: (categoria) => categoria.essencial,
+      celula: (categoria) => (categoria.essencial ? 'Sim' : 'Não'),
+    },
+    {
+      id: 'sistema',
+      cabecalho: 'Sistema',
+      ordenarPor: (categoria) => categoria.sistema,
+      celula: (categoria) => (categoria.sistema ? 'Sim' : 'Não'),
+    },
+    {
+      id: 'acoes',
+      cabecalho: 'Ações',
+      alinhamento: 'right',
+      celula: (categoria) =>
+        categoria.sistema ? (
+          <span className="text-xs text-muted-foreground">Protegida</span>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            aria-label={`Desativar ${categoria.nome}`}
+            disabled={removendo}
+            onClick={() => aoRemover(categoria.id)}
+          >
+            <Trash2Icon aria-hidden="true" />
+            Desativar
+          </Button>
+        ),
+    },
+  ]
 }
 
 export function CategoriasTab() {
@@ -79,6 +135,7 @@ export function CategoriasTab() {
 
   const nomePorId = new Map(categorias.data.map((c) => [c.id, c.nome]))
   const erroMutacao = criar.error ?? remover.error
+  const colunas = criarColunasCategorias(nomePorId, remover.isPending, (id) => remover.mutate(id))
 
   return (
     <div className="space-y-4">
@@ -177,52 +234,12 @@ export function CategoriasTab() {
           <CardDescription>{categorias.data.length} categoria(s) ativa(s).</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto" data-testid="configuracoes-categorias">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Categoria pai</TableHead>
-                  <TableHead>Essencial</TableHead>
-                  <TableHead>Sistema</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {categorias.data.map((categoria) => (
-                  <TableRow key={categoria.id}>
-                    <TableCell className="font-medium">{categoria.nome}</TableCell>
-                    <TableCell>{ROTULO_TIPO_CATEGORIA[categoria.tipo]}</TableCell>
-                    <TableCell>
-                      {categoria.categoriaPaiId === null
-                        ? '—'
-                        : (nomePorId.get(categoria.categoriaPaiId) ?? '—')}
-                    </TableCell>
-                    <TableCell>{categoria.essencial ? 'Sim' : 'Não'}</TableCell>
-                    <TableCell>{categoria.sistema ? 'Sim' : 'Não'}</TableCell>
-                    <TableCell className="text-right">
-                      {categoria.sistema ? (
-                        <span className="text-xs text-muted-foreground">Protegida</span>
-                      ) : (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          aria-label={`Desativar ${categoria.nome}`}
-                          disabled={remover.isPending}
-                          onClick={() => remover.mutate(categoria.id)}
-                        >
-                          <Trash2Icon aria-hidden="true" />
-                          Desativar
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            dados={categorias.data}
+            colunas={colunas}
+            chaveLinha={(categoria) => categoria.id}
+            testId="configuracoes-categorias"
+          />
         </CardContent>
       </Card>
     </div>

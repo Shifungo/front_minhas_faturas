@@ -60,6 +60,8 @@ export function useAprovarRevisao(competencia: string | null) {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: chaveRevisao(competencia) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.documentosTodos() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.transacoesTodos() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.lancamentosTodos() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.fluxoCaixaTodos() }),
       ])
@@ -82,6 +84,8 @@ export function useCorrigirRevisao(competencia: string | null) {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: chaveRevisao(competencia) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.documentosTodos() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.transacoesTodos() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.lancamentosTodos() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.relatoriosTodos() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.fluxoCaixaTodos() }),
@@ -106,6 +110,8 @@ export function useAplicarRetroativo(competencia: string | null) {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: chaveRevisao(competencia) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.documentosTodos() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.transacoesTodos() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.lancamentosTodos() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.relatoriosTodos() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.fluxoCaixaTodos() }),

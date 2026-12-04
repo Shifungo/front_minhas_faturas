@@ -25,6 +25,7 @@ import { isApiError, problemDetailText } from '@/lib/problem-details'
 interface ConciliacaoPageProps {
   /** Competência `AAAA-MM` ativa, ou `null` para a API decidir. */
   readonly competencia: string | null
+  readonly embutida?: boolean
 }
 
 /**
@@ -58,7 +59,7 @@ function descreverLibertados(total: number): string {
  * o score final e a diferença calculados pelo servidor (`docs/08-frontend.md`
  * §5.2 e §9, regra 2).
  */
-export function ConciliacaoPage({ competencia }: ConciliacaoPageProps) {
+export function ConciliacaoPage({ competencia, embutida = false }: ConciliacaoPageProps) {
   const sugestoes = useSugestoes(competencia)
   const pendentes = useLancamentosPendentes(competencia)
 
@@ -179,13 +180,15 @@ export function ConciliacaoPage({ competencia }: ConciliacaoPageProps) {
 
   return (
     <section className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Conciliação</h1>
-        <p className="text-sm text-muted-foreground">
-          Pares entre lançamentos registrados e transações de {competenciaExibida}. Confirmar cria o
-          grupo; fechar marca como não localizado o que ficou sem par.
-        </p>
-      </header>
+      {embutida ? null : (
+        <header className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Conciliação</h1>
+          <p className="text-sm text-muted-foreground">
+            Pares entre lançamentos registrados e transações de {competenciaExibida}. Confirmar cria o
+            grupo; fechar marca como não localizado o que ficou sem par.
+          </p>
+        </header>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <output data-testid="conciliacao-total" aria-live="polite" className="text-sm">

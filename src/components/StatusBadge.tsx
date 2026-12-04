@@ -12,12 +12,24 @@ type TomStatus = 'positivo' | 'pendente' | 'negativo' | 'neutro'
 
 const VOCABULARIO: Record<string, { rotulo: string; tom: TomStatus }> = {
   // Arquivos
+  AguardandoUpload: { rotulo: 'Aguardando envio', tom: 'neutro' },
   Pendente: { rotulo: 'Pendente', tom: 'pendente' },
   Processando: { rotulo: 'Processando', tom: 'pendente' },
   Processado: { rotulo: 'Processado', tom: 'positivo' },
   Falha: { rotulo: 'Falha', tom: 'negativo' },
 
+  // Documentos e resumo mensal
+  Recebido: { rotulo: 'Recebido', tom: 'neutro' },
+  AguardandoRevisao: { rotulo: 'Aguardando revisão', tom: 'pendente' },
+  Rejeitado: { rotulo: 'Rejeitado', tom: 'negativo' },
+  Completo: { rotulo: 'Completo', tom: 'positivo' },
+  Atencao: { rotulo: 'Atenção', tom: 'negativo' },
+  SemDocumentos: { rotulo: 'Sem documentos', tom: 'neutro' },
+
   // Lançamentos temporários / revisão
+  AutoAprovado: { rotulo: 'Auto-aprovado', tom: 'positivo' },
+  Aprovado: { rotulo: 'Aprovado', tom: 'positivo' },
+  Corrigido: { rotulo: 'Corrigido', tom: 'neutro' },
   Sugerido: { rotulo: 'Sugerido', tom: 'pendente' },
   Conciliado: { rotulo: 'Conciliado', tom: 'positivo' },
   Descartado: { rotulo: 'Descartado', tom: 'neutro' },

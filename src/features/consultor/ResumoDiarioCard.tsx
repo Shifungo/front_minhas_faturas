@@ -22,6 +22,8 @@ const ROTULO_ALERTA: Record<TipoAlerta, string> = {
   LancamentoNaoLocalizado: 'Lançamento não localizado',
   ReservaRisco: 'Reserva em risco',
   OrcamentoEstourado: 'Orçamento estourado',
+  RecorrenciaAusente: 'Recorrência ausente',
+  RecorrenciaValorAlterado: 'Valor alterado em fixa',
 }
 
 interface ItemProps {

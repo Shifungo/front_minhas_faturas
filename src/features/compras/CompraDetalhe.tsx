@@ -5,19 +5,42 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { DataTable, type ColunaDataTable } from '@/components/DataTable'
 import { MoneyText } from '@/components/MoneyText'
 import { StatusBadge } from '@/components/StatusBadge'
 import { formatCompetencia } from '@/lib/competencia'
 import { formatarData } from '@/lib/formatos'
 import type { CompraResposta } from '@/features/compras/api'
+
+type ParcelaCompra = CompraResposta['parcelas'][number]
+
+const COLUNAS_PARCELAS: readonly ColunaDataTable<ParcelaCompra>[] = [
+  {
+    id: 'numero',
+    cabecalho: 'Parcela',
+    ordenarPor: (parcela) => Number(parcela.numero),
+    celula: (parcela) => Number(parcela.numero),
+  },
+  {
+    id: 'competencia',
+    cabecalho: 'Competência',
+    ordenarPor: (parcela) => parcela.competencia,
+    celula: (parcela) => formatCompetencia(parcela.competencia),
+  },
+  {
+    id: 'valorPrevisto',
+    cabecalho: 'Valor previsto',
+    alinhamento: 'right',
+    ordenarPor: (parcela) => Number(parcela.valorPrevisto),
+    celula: (parcela) => <MoneyText value={Number(parcela.valorPrevisto)} />,
+  },
+  {
+    id: 'status',
+    cabecalho: 'Status',
+    ordenarPor: (parcela) => parcela.status,
+    celula: (parcela) => <StatusBadge status={parcela.status} />,
+  },
+]
 
 interface CompraDetalheProps {
   readonly compra: CompraResposta
@@ -65,33 +88,12 @@ export function CompraDetalhe({ compra }: CompraDetalheProps) {
           </div>
         </dl>
 
-        <div className="overflow-x-auto">
-          <Table>
-            <caption className="sr-only">Parcelas geradas para a compra</caption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Parcela</TableHead>
-                <TableHead>Competência</TableHead>
-                <TableHead className="text-right">Valor previsto</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {compra.parcelas.map((parcela) => (
-                <TableRow key={parcela.id}>
-                  <TableCell>{Number(parcela.numero)}</TableCell>
-                  <TableCell>{formatCompetencia(parcela.competencia)}</TableCell>
-                  <TableCell className="text-right">
-                    <MoneyText value={Number(parcela.valorPrevisto)} />
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={parcela.status} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          dados={compra.parcelas}
+          colunas={COLUNAS_PARCELAS}
+          chaveLinha={(parcela) => parcela.id}
+          legenda="Parcelas geradas para a compra"
+        />
 
         <p className="text-xs text-muted-foreground">
           Identificador da compra: <code>{compra.id}</code>

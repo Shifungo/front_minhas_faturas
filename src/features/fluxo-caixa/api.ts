@@ -11,6 +11,7 @@ import type { components } from '@/lib/api/schema'
 
 export type ComparativoResposta = components['schemas']['ComparativoResposta']
 export type CompetenciaProjetadaResposta = components['schemas']['CompetenciaProjetadaResposta']
+export type ProjecaoTitularResposta = components['schemas']['ProjecaoTitularResposta']
 export type RespostaLimites = components['schemas']['RespostaLimites']
 export type RespostaProjecao = components['schemas']['RespostaProjecao']
 export type RespostaRelatorioCompetencia = components['schemas']['RespostaRelatorioCompetencia']
@@ -27,33 +28,55 @@ export const HORIZONTES_DISPONIVEIS = [6, 12, 24] as const
 export type HorizonteMeses = (typeof HORIZONTES_DISPONIVEIS)[number]
 
 /**
- * `GET /api/fluxo-caixa/projecao?horizonte=`.
+ * `GET /api/fluxo-caixa/projecao?horizonte=&titularId=`.
  *
  * A projeção começa na competência corrente decidida pela API; a tela nunca
  * recalcula o calendário (`docs/08-frontend.md` §9, regra 8).
  */
-export async function obterProjecao(meses: number): Promise<RespostaProjecao> {
+export async function obterProjecao(
+  meses: number,
+  titularId: string | null = null,
+): Promise<RespostaProjecao> {
   return expectOk(
-    await api.GET('/api/fluxo-caixa/projecao', { params: { query: { horizonte: meses } } }),
-  )
-}
-
-/** `GET /api/fluxo-caixa/limites?competencia=`; sem competência a API decide o mês. */
-export async function obterLimites(competencia: string | null): Promise<RespostaLimites> {
-  return expectOk(
-    await api.GET('/api/fluxo-caixa/limites', {
-      params: { query: competencia === null || competencia === '' ? {} : { competencia } },
+    await api.GET('/api/fluxo-caixa/projecao', {
+      params: {
+        query: {
+          horizonte: meses,
+          ...(titularId !== null && titularId !== '' ? { titularId } : {}),
+        },
+      },
     }),
   )
 }
 
-/** `GET /api/relatorios/competencias/{competencia}` — exige a competência no caminho. */
+/** `GET /api/fluxo-caixa/limites?competencia=&titularId=`; sem competência a API decide o mês. */
+export async function obterLimites(
+  competencia: string | null,
+  titularId: string | null = null,
+): Promise<RespostaLimites> {
+  return expectOk(
+    await api.GET('/api/fluxo-caixa/limites', {
+      params: {
+        query: {
+          ...(competencia !== null && competencia !== '' ? { competencia } : {}),
+          ...(titularId !== null && titularId !== '' ? { titularId } : {}),
+        },
+      },
+    }),
+  )
+}
+
+/** `GET /api/relatorios/competencias/{competencia}?titularId=` — exige a competência no caminho. */
 export async function obterRelatorioCompetencia(
   competencia: string,
+  titularId: string | null = null,
 ): Promise<RespostaRelatorioCompetencia> {
   return expectOk(
     await api.GET('/api/relatorios/competencias/{competencia}', {
-      params: { path: { competencia } },
+      params: {
+        path: { competencia },
+        query: titularId !== null && titularId !== '' ? { titularId } : {},
+      },
     }),
   )
 }

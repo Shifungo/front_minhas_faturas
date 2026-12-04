@@ -51,6 +51,8 @@ export function UploadCard({ competencia }: UploadCardProps) {
   const [chaveInput, setChaveInput] = useState(0)
 
   const contas = contasConsulta.data ?? []
+  const cartoes = contas.filter((conta) => conta.tipo === 'CartaoCredito')
+  const contasBancarias = contas.filter((conta) => conta.tipo !== 'CartaoCredito')
   const contaEfetiva =
     contaSelecionada !== '' ? contaSelecionada : contas.length === 1 ? contas[0].id : ''
 
@@ -142,14 +144,31 @@ export function UploadCard({ competencia }: UploadCardProps) {
                   ? 'Carregando contas…'
                   : contas.length === 0
                     ? 'Nenhuma conta ativa cadastrada'
-                    : 'Selecione a conta…'}
+                    : 'Selecione a conta ou cartão…'}
               </option>
-              {contas.map((conta) => (
-                <option key={conta.id} value={conta.id}>
-                  {conta.nome} ({conta.bancoNome})
-                </option>
-              ))}
+              {cartoes.length > 0 ? (
+                <optgroup label="Cartões de crédito (Faturas)">
+                  {cartoes.map((conta) => (
+                    <option key={conta.id} value={conta.id}>
+                      {conta.nome} ({conta.bancoNome} · {conta.titularNome})
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              {contasBancarias.length > 0 ? (
+                <optgroup label="Contas bancárias (Extratos)">
+                  {contasBancarias.map((conta) => (
+                    <option key={conta.id} value={conta.id}>
+                      {conta.nome} ({conta.bancoNome} · {conta.titularNome})
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
             </select>
+            <p className="text-xs text-muted-foreground">
+              Faturas vão para cartões de crédito; extratos para contas bancárias. Se houver 1
+              cartão vinculado à conta corrente, o sistema roteia automaticamente.
+            </p>
             {contasConsulta.isError ? (
               <p className="text-xs text-destructive">
                 {isApiError(contasConsulta.error)

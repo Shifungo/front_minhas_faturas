@@ -22,7 +22,13 @@ vi.mock('@/features/lancamentos/api', () => apiMock)
 
 const catalogoMock = vi.hoisted(() => ({ obterCatalogo: vi.fn() }))
 
-vi.mock('@/lib/api/catalogo', () => catalogoMock)
+vi.mock('@/lib/api/catalogo', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/api/catalogo')>()
+  return {
+    ...original,
+    obterCatalogo: catalogoMock.obterCatalogo,
+  }
+})
 
 const CONTA: ContaCatalogo = {
   id: 'conta-1',
@@ -30,6 +36,7 @@ const CONTA: ContaCatalogo = {
   tipo: 'ContaCorrente',
   cor: '#0ea5e9',
   geraFaturaMensal: false,
+  titularId: 'titular-1',
 }
 
 const CATEGORIAS: CategoriaCatalogo[] = [

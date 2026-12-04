@@ -11,7 +11,24 @@ import type { components } from '@/lib/api/schema'
 export type Catalogo = components['schemas']['RespostaCatalogo']
 export type ContaCatalogo = components['schemas']['ContaCatalogo']
 export type CategoriaCatalogo = components['schemas']['CategoriaCatalogo']
+export type TitularCatalogo = components['schemas']['TitularCatalogo']
 
 export async function obterCatalogo(): Promise<Catalogo> {
   return expectOk(await api.GET('/api/catalogo'))
+}
+
+/**
+ * Formata o nome de uma conta do catálogo exibindo o titular quando há mais de
+ * um titular cadastrado (evita ambiguidade entre contas do principal e de
+ * dependentes no mesmo banco).
+ */
+export function rotuloContaCatalogo(
+  conta: ContaCatalogo,
+  titulares: readonly TitularCatalogo[] = [],
+): string {
+  if (titulares.length <= 1) {
+    return conta.nome
+  }
+  const titular = titulares.find((item) => item.id === conta.titularId)
+  return titular === undefined ? conta.nome : `${conta.nome} · ${titular.nome}`
 }

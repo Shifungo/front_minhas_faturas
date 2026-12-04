@@ -63,6 +63,7 @@ function notifyUnauthorized(): void {
 export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const client = createClient<paths>({
     baseUrl: options.baseUrl ?? API_BASE_URL,
+    credentials: 'include',
     ...(options.fetch ? { fetch: options.fetch } : {}),
   })
 

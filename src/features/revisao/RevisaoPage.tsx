@@ -30,6 +30,8 @@ import { isApiError, problemDetailText } from '@/lib/problem-details'
 interface RevisaoPageProps {
   /** Competência `AAAA-MM` ativa, ou `null` para a API decidir. */
   readonly competencia: string | null
+  /** Quando `true`, oculta o cabeçalho principal (uso embutido em abas). */
+  readonly embutida?: boolean
 }
 
 /** Correção que criou regra manual e pode ser reaplicada em meses anteriores. */
@@ -57,7 +59,7 @@ function descreverReclassificadas(total: number): string {
  * total ou categoria é deduzido aqui — tudo vem das respostas da API
  * (`docs/08-frontend.md` §5.2 e §6, regra 5).
  */
-export function RevisaoPage({ competencia }: RevisaoPageProps) {
+export function RevisaoPage({ competencia, embutida = false }: RevisaoPageProps) {
   const consulta = useFilaRevisao(competencia)
   const catalogo = useCategoriasDoCatalogo()
   const aprovar = useAprovarRevisao(competencia)
@@ -203,13 +205,15 @@ export function RevisaoPage({ competencia }: RevisaoPageProps) {
 
   return (
     <section className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Revisão</h1>
-        <p className="text-sm text-muted-foreground">
-          Lançamentos extraídos em {competenciaExibida} que precisam de decisão. Aprovar mantém a
-          categoria sugerida; corrigir cria uma regra manual para o estabelecimento.
-        </p>
-      </header>
+      {embutida ? null : (
+        <header className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Revisão</h1>
+          <p className="text-sm text-muted-foreground">
+            Lançamentos extraídos em {competenciaExibida} que precisam de decisão. Aprovar mantém a
+            categoria sugerida; corrigir cria uma regra manual para o estabelecimento.
+          </p>
+        </header>
+      )}
 
       {mensagem === null ? null : (
         <Alert>

@@ -30,7 +30,7 @@ export function KpiCard({ titulo, valor, descricao, icone, className }: KpiCardP
         </div>
       </CardHeader>
       <CardContent className="space-y-1">
-        <p className="text-2xl font-semibold tracking-tight">{valor}</p>
+        <div className="text-2xl font-semibold tracking-tight">{valor}</div>
         {descricao ? <CardDescription>{descricao}</CardDescription> : null}
       </CardContent>
     </Card>

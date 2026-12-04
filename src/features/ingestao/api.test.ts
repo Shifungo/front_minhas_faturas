@@ -93,6 +93,18 @@ describe('listarArquivos', () => {
       'http://localhost:5220/api/arquivos?pagina=2&tamanhoPagina=20',
     )
   })
+
+  it('envia competência quando informada', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ itens: [], pagina: 1, tamanhoPagina: 20, total: 0 }),
+    )
+
+    await ingestao.listarArquivos(1, 20, '2026-10')
+
+    expect(requisicaoDaChamada().url).toBe(
+      'http://localhost:5220/api/arquivos?pagina=1&tamanhoPagina=20&competencia=2026-10',
+    )
+  })
 })
 
 describe('enviarArquivo', () => {
@@ -123,6 +135,59 @@ describe('enviarArquivo', () => {
     expect(init.method).toBe('PUT')
     expect(cabecalhos.get('x-ms-blob-type')).toBe('BlockBlob')
     expect(cabecalhos.has('Authorization')).toBe(false)
+  })
+
+  it('resolve URL relativa do provedor Filesystem e anexa Authorization', async () => {
+    setSessionToken('token-fs')
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
+
+    const urlFilesystem: import('@/features/ingestao/api').RespostaUrlUpload = {
+      ...urlAssinada,
+      uploadUrl: '/api/arquivos/conteudo/usuarios/1/arquivos/2/fatura.pdf',
+      cabecalhos: { 'Content-Type': 'application/pdf' },
+    }
+
+    const arquivo = new File([new Uint8Array(16)], 'fatura.pdf', { type: 'application/pdf' })
+    await ingestao.enviarArquivo(urlFilesystem, arquivo)
+
+    const [destino, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    const cabecalhos = new Headers(init.headers)
+
+    expect(destino).toBe('http://localhost:5220/api/arquivos/conteudo/usuarios/1/arquivos/2/fatura.pdf')
+    expect(init.method).toBe('PUT')
+    expect(cabecalhos.get('Content-Type')).toBe('application/pdf')
+    expect(cabecalhos.get('Authorization')).toBe('Bearer token-fs')
+  })
+
+  it('funciona com VITE_API_URL vazio (produção na mesma origem)', async () => {
+    vi.stubEnv('VITE_API_URL', '')
+    vi.resetModules()
+    try {
+      const sessao = await import('@/lib/api/session')
+      const modulo = await import('@/features/ingestao/api')
+      sessao.setSessionToken('token-prod')
+      fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
+
+      const urlFilesystem: import('@/features/ingestao/api').RespostaUrlUpload = {
+        ...urlAssinada,
+        uploadUrl: '/api/arquivos/conteudo/usuarios/1/arquivos/2/fatura.pdf',
+        cabecalhos: { 'Content-Type': 'application/pdf' },
+      }
+
+      const arquivo = new File([new Uint8Array(8)], 'fatura.pdf', { type: 'application/pdf' })
+      await modulo.enviarArquivo(urlFilesystem, arquivo)
+
+      const [destino, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+      const cabecalhos = new Headers(init.headers)
+
+      expect(destino).toBe(`${window.location.origin}/api/arquivos/conteudo/usuarios/1/arquivos/2/fatura.pdf`)
+      expect(cabecalhos.get('Authorization')).toBe('Bearer token-prod')
+      sessao.clearSession()
+    } finally {
+      vi.unstubAllEnvs()
+      vi.resetModules()
+      ingestao = await import('@/features/ingestao/api')
+    }
   })
 
   it('converte falha do storage em ApiError', async () => {

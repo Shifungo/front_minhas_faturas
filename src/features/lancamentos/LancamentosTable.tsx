@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { PencilIcon, Trash2Icon } from 'lucide-react'
+import { DataTable, type ColunaDataTable } from '@/components/DataTable'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -11,14 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { TableCell, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { MoneyText } from '@/components/MoneyText'
 import { StatusBadge } from '@/components/StatusBadge'
@@ -53,32 +47,63 @@ export function LancamentosTable({
   aoEditar,
   aoDescartar,
 }: LancamentosTableProps) {
+  const colunas = useMemo<readonly ColunaDataTable<LancamentoTemporarioResposta>[]>(() => {
+    const nomeCategoriaPorId = new Map(categorias.map((c) => [c.id, c.nome]))
+    return [
+      {
+        id: 'data',
+        cabecalho: 'Data',
+        ordenarPor: (item) => item.data,
+      },
+      {
+        id: 'estabelecimento',
+        cabecalho: 'Estabelecimento',
+        ordenarPor: (item) => item.estabelecimento,
+      },
+      {
+        id: 'categoria',
+        cabecalho: 'Categoria',
+        ordenarPor: (item) =>
+          item.categoriaId === null
+            ? 'Sem categoria'
+            : (nomeCategoriaPorId.get(item.categoriaId) ?? 'Sem categoria'),
+      },
+      {
+        id: 'valor',
+        cabecalho: 'Valor',
+        alinhamento: 'right',
+        ordenarPor: (item) => Number(item.valor),
+      },
+      {
+        id: 'status',
+        cabecalho: 'Status',
+        ordenarPor: (item) => item.status,
+      },
+      {
+        id: 'acoes',
+        cabecalho: 'Ações',
+        alinhamento: 'right',
+      },
+    ]
+  }, [categorias])
+
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Data</TableHead>
-          <TableHead>Estabelecimento</TableHead>
-          <TableHead>Categoria</TableHead>
-          <TableHead className="text-right">Valor</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead className="text-right">Ações</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {itens.map((item) => (
-          <LancamentoLinha
-            key={item.id}
-            item={item}
-            categorias={categorias}
-            editando={editandoId === item.id}
-            descartando={descartandoId === item.id}
-            aoEditar={aoEditar}
-            aoDescartar={aoDescartar}
-          />
-        ))}
-      </TableBody>
-    </Table>
+    <DataTable
+      dados={itens}
+      colunas={colunas}
+      chaveLinha={(item) => item.id}
+      renderLinha={(item) => (
+        <LancamentoLinha
+          key={item.id}
+          item={item}
+          categorias={categorias}
+          editando={editandoId === item.id}
+          descartando={descartandoId === item.id}
+          aoEditar={aoEditar}
+          aoDescartar={aoDescartar}
+        />
+      )}
+    />
   )
 }
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatCompetencia, isCompetencia, parseCompetencia } from '@/lib/competencia'
+import {
+  deslocarCompetencia,
+  formatCompetencia,
+  isCompetencia,
+  parseCompetencia,
+} from '@/lib/competencia'
 
 describe('competencia', () => {
   it('decompõe AAAA-MM válido', () => {
@@ -18,5 +23,12 @@ describe('competencia', () => {
     expect(formatCompetencia('2026-03')).toBe('03/2026')
     expect(formatCompetencia('2026-11')).toBe('11/2026')
     expect(formatCompetencia('invalida')).toBe('invalida')
+  })
+
+  it('desloca meses incluindo virada de ano', () => {
+    expect(deslocarCompetencia('2026-03', -1)).toBe('2026-02')
+    expect(deslocarCompetencia('2026-01', -1)).toBe('2025-12')
+    expect(deslocarCompetencia('2026-12', 1)).toBe('2027-01')
+    expect(deslocarCompetencia('invalida', 1)).toBeNull()
   })
 })

@@ -98,7 +98,8 @@ export function LoginPage() {
               <h2>Entrar</h2>
             </CardTitle>
             <CardDescription>
-              A sessão fica apenas em memória: recarregar a página exige autenticar novamente.
+              Entre com suas credenciais para acessar o painel. A sessão é mantida por cookie seguro
+              até você sair.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

@@ -1,14 +1,10 @@
 import {
-  ArrowLeftRightIcon,
-  BellIcon,
-  ClipboardCheckIcon,
-  GitCompareArrowsIcon,
+  CalendarRangeIcon,
   LayoutDashboardIcon,
   ListIcon,
   LogOutIcon,
   MessageSquareIcon,
   SettingsIcon,
-  ShoppingCartIcon,
   TrendingUpIcon,
   UploadIcon,
   WalletIcon,
@@ -28,15 +24,11 @@ interface ItemNavegacao {
 
 const NAVEGACAO: readonly ItemNavegacao[] = [
   { rota: '/', rotulo: 'Visão geral', Icone: LayoutDashboardIcon },
+  { rota: '/meses', rotulo: 'Mês a mês', Icone: CalendarRangeIcon },
   { rota: '/ingestao', rotulo: 'Ingestão', Icone: UploadIcon },
-  { rota: '/revisao', rotulo: 'Revisão', Icone: ClipboardCheckIcon },
   { rota: '/lancamentos', rotulo: 'Lançamentos', Icone: ListIcon },
-  { rota: '/conciliacao', rotulo: 'Conciliação', Icone: GitCompareArrowsIcon },
   { rota: '/fluxo-caixa', rotulo: 'Fluxo de caixa', Icone: TrendingUpIcon },
-  { rota: '/compras', rotulo: 'Compras', Icone: ShoppingCartIcon },
   { rota: '/consultor', rotulo: 'Consultor', Icone: MessageSquareIcon },
-  { rota: '/transacoes', rotulo: 'Transações', Icone: ArrowLeftRightIcon },
-  { rota: '/alertas', rotulo: 'Alertas', Icone: BellIcon },
   { rota: '/configuracoes', rotulo: 'Configurações', Icone: SettingsIcon },
 ]
 
@@ -110,7 +102,7 @@ export function AppShell() {
           <div className="hidden text-sm text-muted-foreground lg:block">
             Painel financeiro pessoal orientado a faturas
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-end gap-2">
             <CompetenciaPicker />
             <Button
               variant="ghost"

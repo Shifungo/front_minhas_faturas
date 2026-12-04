@@ -159,9 +159,82 @@ describe('ConfiguracoesPage', () => {
       expect(apiMock.criarConta).toHaveBeenCalledWith(
         expect.objectContaining({
           bancoId: 341,
+          titularId: 'titular-1',
           nome: 'Itaú Black',
           tipo: 'CartaoCredito',
           geraFaturaMensal: true,
+        }),
+      )
+    })
+  })
+
+  it('oculta campos de cartão para ContaCorrente e preenche banco/titular ao vincular cartão a uma conta corrente', async () => {
+    apiMock.listarTitulares.mockResolvedValue([
+      { id: 'titular-1', nome: 'Titular Principal', ehProprio: true, ativo: true },
+      { id: 'titular-2', nome: 'Maria', ehProprio: false, ativo: true },
+    ])
+    apiMock.listarContas.mockResolvedValue([
+      montarConta({
+        id: 'cc-nubank-maria',
+        bancoId: 260,
+        bancoNome: 'Nubank',
+        titularId: 'titular-2',
+        titularNome: 'Maria',
+        nome: 'Nubank CC Maria',
+        tipo: 'ContaCorrente',
+      }),
+    ])
+
+    const usuario = userEvent.setup()
+    renderizar()
+
+    await screen.findByText('Nubank CC Maria')
+
+    await usuario.selectOptions(screen.getByLabelText('Tipo'), 'ContaCorrente')
+    expect(screen.queryByLabelText('Dia fechamento')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Conta corrente vinculada (opcional)')).not.toBeInTheDocument()
+
+    await usuario.selectOptions(screen.getByLabelText('Tipo'), 'CartaoCredito')
+    await usuario.selectOptions(
+      screen.getByLabelText('Conta corrente vinculada (opcional)'),
+      'cc-nubank-maria',
+    )
+    expect(screen.getByLabelText('Banco')).toHaveValue('260')
+    expect(screen.getByLabelText('Titular')).toHaveValue('titular-2')
+
+    await usuario.type(screen.getByLabelText('Nome'), 'Nubank Ultravioleta')
+    await usuario.click(screen.getByRole('button', { name: 'Adicionar conta' }))
+
+    await waitFor(() => {
+      expect(apiMock.criarConta).toHaveBeenCalledWith(
+        expect.objectContaining({
+          bancoId: 260,
+          titularId: 'titular-2',
+          nome: 'Nubank Ultravioleta',
+          tipo: 'CartaoCredito',
+          contaPaiId: 'cc-nubank-maria',
+        }),
+      )
+    })
+  })
+
+  it('permite alterar o titular de uma conta existente para um dependente', async () => {
+    apiMock.listarTitulares.mockResolvedValue([
+      { id: 'titular-1', nome: 'Titular Principal', ehProprio: true, ativo: true },
+      { id: 'titular-2', nome: 'Maria', ehProprio: false, ativo: true },
+    ])
+
+    const usuario = userEvent.setup()
+    renderizar()
+
+    const seletorTitular = await screen.findByLabelText('Titular de Conta Corrente')
+    await usuario.selectOptions(seletorTitular, 'titular-2')
+
+    await waitFor(() => {
+      expect(apiMock.editarConta).toHaveBeenCalledWith(
+        'conta-1',
+        expect.objectContaining({
+          titularId: 'titular-2',
         }),
       )
     })
@@ -212,5 +285,70 @@ describe('ConfiguracoesPage', () => {
     const erro = await screen.findByTestId('error-state')
     expect(erro).toHaveTextContent('Falha ao carregar contas.')
     expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
+  })
+
+  it('permite criar regra apenas com termo e Ignorar nos cálculos na aba Regras', async () => {
+    const usuario = userEvent.setup()
+    apiMock.listarRegras.mockResolvedValue([
+      {
+        id: 'regra-1',
+        termoBuscaOriginal: 'PAGAMENTO ON LINE',
+        termoBuscaNormalizado: 'PAGAMENTO ON LINE',
+        categoriaId: null,
+        categoriaNome: null,
+        nomeExibicao: 'Pagamento de fatura anterior',
+        contaId: null,
+        contaNome: null,
+        prioridade: 1000,
+        origemRegra: 'Manual',
+        acertos: 2,
+        ativa: true,
+        criadoEm: '2026-12-03T10:00:00Z',
+        atualizadoEm: '2026-12-03T10:00:00Z',
+        recorrenciaId: null,
+        recorrenciaDescricao: null,
+        ignorarEmCalculos: true,
+      },
+    ])
+    apiMock.criarRegra.mockResolvedValue({
+      id: 'regra-2',
+      termoBuscaOriginal: 'PGTO FATURA',
+      termoBuscaNormalizado: 'PGTO FATURA',
+      categoriaId: null,
+      categoriaNome: null,
+      nomeExibicao: 'PGTO FATURA',
+      contaId: null,
+      contaNome: null,
+      prioridade: 1000,
+      origemRegra: 'Manual',
+      acertos: 0,
+      ativa: true,
+      criadoEm: '2026-12-03T10:00:00Z',
+      atualizadoEm: '2026-12-03T10:00:00Z',
+      recorrenciaId: null,
+      recorrenciaDescricao: null,
+      ignorarEmCalculos: true,
+    })
+
+    renderizar()
+    await usuario.click(screen.getByRole('tab', { name: 'Regras' }))
+
+    const tabela = await screen.findByTestId('configuracoes-regras')
+    expect(within(tabela).getByText('PAGAMENTO ON LINE')).toBeInTheDocument()
+    expect(within(tabela).getByText('Ignorar')).toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Termo na fatura'), 'PGTO FATURA')
+    await usuario.click(screen.getByLabelText(/Ignorar nos cálculos/))
+    await usuario.click(screen.getByRole('button', { name: 'Adicionar regra' }))
+
+    await waitFor(() => {
+      expect(apiMock.criarRegra).toHaveBeenCalledWith({
+        termoBuscaOriginal: 'PGTO FATURA',
+        categoriaId: null,
+        nomeExibicao: null,
+        contaId: null,
+        ignorarEmCalculos: true,
+      })
+    })
   })
 })

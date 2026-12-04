@@ -11,7 +11,12 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { CategoriaCatalogo, ContaCatalogo } from '@/lib/api/catalogo'
+import {
+  rotuloContaCatalogo,
+  type CategoriaCatalogo,
+  type ContaCatalogo,
+  type TitularCatalogo,
+} from '@/lib/api/catalogo'
 import type { RequisicaoCompra } from '@/features/compras/api'
 import {
   PARCELAS_MAXIMAS,
@@ -48,6 +53,7 @@ function camposIniciais(competencia: string | null): CamposCompra {
 interface CompraFormProps {
   readonly contas: readonly ContaCatalogo[]
   readonly categorias: readonly CategoriaCatalogo[]
+  readonly titulares?: readonly TitularCatalogo[]
   readonly competencia: string | null
   readonly enviando: boolean
   readonly aoEnviar: (requisicao: RequisicaoCompra) => void
@@ -63,6 +69,7 @@ interface CompraFormProps {
 export function CompraForm({
   contas,
   categorias,
+  titulares = [],
   competencia,
   enviando,
   aoEnviar,
@@ -121,7 +128,7 @@ export function CompraForm({
               <option value="">Selecione a conta</option>
               {contas.map((conta) => (
                 <option key={conta.id} value={conta.id}>
-                  {conta.nome}
+                  {rotuloContaCatalogo(conta, titulares)}
                 </option>
               ))}
             </select>

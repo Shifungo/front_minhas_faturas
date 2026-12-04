@@ -102,7 +102,7 @@ function montarRelatorio(
   }
 }
 
-function renderizar(competencia: string | null) {
+function renderizar(competencia: string | null, titularId: string | null = null) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: 0 },
@@ -112,7 +112,7 @@ function renderizar(competencia: string | null) {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <FluxoCaixaPage competencia={competencia} />
+      <FluxoCaixaPage competencia={competencia} titularId={titularId} />
     </QueryClientProvider>,
   )
 }
@@ -134,7 +134,7 @@ describe('FluxoCaixaPage', () => {
         '12 competências projetadas',
       ),
     )
-    expect(apiMock.obterProjecao).toHaveBeenCalledWith(12)
+    expect(apiMock.obterProjecao).toHaveBeenCalledWith(12, null)
 
     // Saldo mínimo e competência do mínimo vêm prontos do backend.
     const valores = screen.getAllByTestId('money-text').map((elemento) => elemento.textContent ?? '')
@@ -149,7 +149,7 @@ describe('FluxoCaixaPage', () => {
     await screen.findByTestId('fluxo-caixa-total')
     await usuario.selectOptions(screen.getByLabelText('Horizonte'), '24')
 
-    await waitFor(() => expect(apiMock.obterProjecao).toHaveBeenLastCalledWith(24))
+    await waitFor(() => expect(apiMock.obterProjecao).toHaveBeenLastCalledWith(24, null))
   })
 
   it('exibe os limites com o pacing escrito e os percentuais da API', async () => {
@@ -167,14 +167,44 @@ describe('FluxoCaixaPage', () => {
     expect(valores).toHaveLength(4)
     expect(valores.some((texto) => texto.includes('2.000,00'))).toBe(true)
     expect(valores.some((texto) => texto.includes('1.560,00'))).toBe(true)
-    expect(apiMock.obterLimites).toHaveBeenCalledWith(null)
+    expect(apiMock.obterLimites).toHaveBeenCalledWith(null, null)
   })
 
   it('usa a competência devolvida por /limites para buscar o relatório', async () => {
     renderizar(null)
 
     expect(await screen.findByTestId('relatorio-card')).toHaveTextContent('03/2026')
-    expect(apiMock.obterRelatorioCompetencia).toHaveBeenCalledWith('2026-03')
+    expect(apiMock.obterRelatorioCompetencia).toHaveBeenCalledWith('2026-03', null)
+  })
+
+  it('propaga titularId selecionado e exibe detalhamento porTitular apenas no consolidado', async () => {
+    apiMock.obterProjecao.mockResolvedValueOnce(
+      montarProjecao({
+        porTitular: [
+          {
+            titularId: 'tit-1',
+            nome: 'Jean Muniz',
+            ehProprio: true,
+            competencias: [montarProjecao().competencias[0]],
+            saldoMinimoProjetado: 2400,
+            competenciaDoMinimo: '2026-04',
+          },
+        ],
+      }),
+    )
+
+    const { unmount } = renderizar('2026-03', null)
+    expect(await screen.findByText('Detalhamento por titular')).toBeInTheDocument()
+    expect(screen.getByText('Jean Muniz')).toBeInTheDocument()
+    unmount()
+
+    renderizar('2026-03', 'tit-2')
+    await waitFor(() => {
+      expect(apiMock.obterProjecao).toHaveBeenLastCalledWith(12, 'tit-2')
+      expect(apiMock.obterLimites).toHaveBeenLastCalledWith('2026-03', 'tit-2')
+      expect(apiMock.obterRelatorioCompetencia).toHaveBeenLastCalledWith('2026-03', 'tit-2')
+    })
+    expect(screen.queryByText('Detalhamento por titular')).not.toBeInTheDocument()
   })
 
   it('mostra o comparativo com o mês anterior e os totais por categoria e conta', async () => {

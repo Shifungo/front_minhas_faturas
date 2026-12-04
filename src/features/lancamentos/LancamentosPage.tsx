@@ -57,6 +57,7 @@ function descreverTotal(total: number): string {
 
 interface LancamentosPageProps {
   readonly competencia: string | null
+  readonly embutida?: boolean
 }
 
 /**
@@ -66,7 +67,7 @@ interface LancamentosPageProps {
  * (categoria, competência, pareamento) vem da API; a tela apenas apresenta o
  * status devolvido e invalida os caches afetados.
  */
-export function LancamentosPage({ competencia }: LancamentosPageProps) {
+export function LancamentosPage({ competencia, embutida = false }: LancamentosPageProps) {
   const [status, setStatus] = useState('')
   const [mensagem, setMensagem] = useState<string | null>(null)
 
@@ -83,6 +84,7 @@ export function LancamentosPage({ competencia }: LancamentosPageProps) {
 
   const contas = catalogo.data?.contas ?? []
   const categorias = catalogo.data?.categorias ?? []
+  const titulares = catalogo.data?.titulares ?? []
   const itens = lista.data?.itens ?? []
   const total = lista.data === undefined ? null : Number(lista.data.total)
 
@@ -152,13 +154,15 @@ export function LancamentosPage({ competencia }: LancamentosPageProps) {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Lançamentos</h1>
-        <p className="text-sm text-muted-foreground">
-          Log rápido de {competenciaExibida}: registre o dia a dia, acompanhe o status da
-          conciliação e ajuste o que ainda está pendente.
-        </p>
-      </header>
+      {embutida ? null : (
+        <header className="space-y-1">
+          <h1 className="text-2xl font-semibold">Lançamentos</h1>
+          <p className="text-sm text-muted-foreground">
+            Log rápido de {competenciaExibida}: registre o dia a dia, acompanhe o status da
+            conciliação e ajuste o que ainda está pendente.
+          </p>
+        </header>
+      )}
 
       {mensagem ? (
         <Alert>
@@ -192,6 +196,7 @@ export function LancamentosPage({ competencia }: LancamentosPageProps) {
         key={contas.length > 0 ? 'catalogo-pronto' : 'catalogo-vazio'}
         contas={contas}
         categorias={categorias}
+        titulares={titulares}
         competencia={competencia}
         enviando={criar.isPending}
         aoEnviar={enviarLancamento}

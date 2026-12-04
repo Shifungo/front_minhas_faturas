@@ -1,5 +1,6 @@
-import { AlertCircleIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { AlertCircleIcon, CornerDownRightIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { DataTable, type ColunaDataTable } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
 import { MoneyText } from '@/components/MoneyText'
@@ -9,15 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import type { TipoConta } from '@/features/configuracoes/api'
+import type { ContaResposta, TipoConta } from '@/features/configuracoes/api'
 import {
   useBancos,
   useContasCadastro,
@@ -38,6 +31,135 @@ const ROTULO_TIPO_CONTA: Record<TipoConta, string> = {
   Investimento: 'Investimento',
 }
 
+interface ContaAgrupada {
+  readonly conta: ContaResposta
+  readonly filhaDeContaCorrente: boolean
+}
+
+interface ContextoColunasContas {
+  readonly listaTitulares: readonly {
+    readonly id: string
+    readonly nome: string
+    readonly ehProprio: boolean
+  }[]
+  readonly editando: boolean
+  readonly removendo: boolean
+  readonly aoAlterarTitular: (contaId: string, titularId: string) => void
+  readonly aoAlternarFatura: (conta: ContaResposta) => void
+  readonly aoRemover: (contaId: string) => void
+}
+
+function criarColunasContas(ctx: ContextoColunasContas): readonly ColunaDataTable<ContaAgrupada>[] {
+  return [
+    {
+      id: 'nome',
+      cabecalho: 'Nome',
+      ordenarPor: ({ conta }) => conta.nome,
+      classeCelula: ({ filhaDeContaCorrente }) => (filhaDeContaCorrente ? 'pl-6' : undefined),
+      celula: ({ conta, filhaDeContaCorrente }) => (
+        <div className="space-y-0.5">
+          <p className="flex items-center gap-1.5 font-medium">
+            {filhaDeContaCorrente ? (
+              <CornerDownRightIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+            ) : null}
+            {conta.nome}
+          </p>
+          {conta.contaPaiNome ? (
+            <p className="text-xs text-muted-foreground">Vinculado a {conta.contaPaiNome}</p>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      id: 'banco',
+      cabecalho: 'Banco',
+      ordenarPor: ({ conta }) => conta.bancoNome,
+      celula: ({ conta }) => conta.bancoNome,
+    },
+    {
+      id: 'titular',
+      cabecalho: 'Titular',
+      ordenarPor: ({ conta }) => conta.titularNome,
+      celula: ({ conta }) => {
+        const titularEstaNaLista = ctx.listaTitulares.some((t) => t.id === conta.titularId)
+        return ctx.listaTitulares.length > 0 ? (
+          <select
+            aria-label={`Titular de ${conta.nome}`}
+            className={CLASSE_SELECT}
+            value={conta.titularId}
+            disabled={ctx.editando}
+            onChange={(evento) => ctx.aoAlterarTitular(conta.id, evento.target.value)}
+          >
+            {!titularEstaNaLista ? (
+              <option value={conta.titularId}>{conta.titularNome}</option>
+            ) : null}
+            {ctx.listaTitulares.map((titular) => (
+              <option key={titular.id} value={titular.id}>
+                {titular.ehProprio ? `${titular.nome} (Principal)` : titular.nome}
+              </option>
+            ))}
+          </select>
+        ) : (
+          conta.titularNome
+        )
+      },
+    },
+    {
+      id: 'tipo',
+      cabecalho: 'Tipo',
+      ordenarPor: ({ conta }) => ROTULO_TIPO_CONTA[conta.tipo],
+      celula: ({ conta }) => ROTULO_TIPO_CONTA[conta.tipo],
+    },
+    {
+      id: 'documentoMensal',
+      cabecalho: 'Documento mensal',
+      ordenarPor: ({ conta }) => conta.geraFaturaMensal,
+      celula: ({ conta }) => (
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          disabled={ctx.editando}
+          onClick={() => ctx.aoAlternarFatura(conta)}
+        >
+          {conta.geraFaturaMensal ? 'Sim' : 'Não'}
+        </Button>
+      ),
+    },
+    {
+      id: 'limite',
+      cabecalho: 'Limite',
+      alinhamento: 'right',
+      ordenarPor: ({ conta }) =>
+        conta.tipo === 'CartaoCredito' ? Number(conta.limiteCredito) : null,
+      celula: ({ conta }) =>
+        conta.tipo === 'CartaoCredito' ? (
+          <MoneyText value={Number(conta.limiteCredito)} />
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
+    },
+    {
+      id: 'acoes',
+      cabecalho: 'Ações',
+      alinhamento: 'right',
+      celula: ({ conta }) => (
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          aria-label={`Desativar ${conta.nome}`}
+          disabled={ctx.removendo}
+          onClick={() => ctx.aoRemover(conta.id)}
+        >
+          <Trash2Icon aria-hidden="true" />
+          Desativar
+        </Button>
+      ),
+    },
+  ]
+}
+
 function hojeIso(): string {
   const agora = new Date()
   const mes = String(agora.getMonth() + 1).padStart(2, '0')
@@ -54,6 +176,48 @@ function converterDecimal(texto: string): number {
   return Number.isFinite(valor) ? valor : -1
 }
 
+interface ContaOrdenada {
+  readonly conta: ContaResposta
+  readonly filhaDeContaCorrente: boolean
+}
+
+/**
+ * Ordena contas agrupando cada `ContaCorrente` seguida imediatamente pelos
+ * `CartaoCredito` vinculados a ela, e depois as demais contas/cartões avulsos.
+ */
+function agruparContas(contas: readonly ContaResposta[]): ContaOrdenada[] {
+  const contasCorrentes = contas.filter((c) => c.tipo === 'ContaCorrente')
+  const idsCorrentes = new Set(contasCorrentes.map((c) => c.id))
+  const resultado: ContaOrdenada[] = []
+  const adicionadas = new Set<string>()
+
+  for (const cc of contasCorrentes) {
+    resultado.push({ conta: cc, filhaDeContaCorrente: false })
+    adicionadas.add(cc.id)
+
+    for (const cartao of contas) {
+      if (cartao.contaPaiId === cc.id && !adicionadas.has(cartao.id)) {
+        resultado.push({ conta: cartao, filhaDeContaCorrente: true })
+        adicionadas.add(cartao.id)
+      }
+    }
+  }
+
+  for (const restante of contas) {
+    if (!adicionadas.has(restante.id)) {
+      resultado.push({
+        conta: restante,
+        filhaDeContaCorrente:
+          restante.contaPaiId !== null &&
+          restante.contaPaiId !== undefined &&
+          idsCorrentes.has(restante.contaPaiId),
+      })
+    }
+  }
+
+  return resultado
+}
+
 export function ContasTab() {
   const contas = useContasCadastro()
   const bancos = useBancos()
@@ -62,10 +226,11 @@ export function ContasTab() {
   const editar = useEditarConta()
   const remover = useRemoverConta()
 
+  const [tipo, setTipo] = useState<TipoConta>('CartaoCredito')
   const [nome, setNome] = useState('')
   const [bancoId, setBancoId] = useState('')
   const [titularId, setTitularId] = useState('')
-  const [tipo, setTipo] = useState<TipoConta>('CartaoCredito')
+  const [contaPaiId, setContaPaiId] = useState('')
   const [geraFaturaMensal, setGeraFaturaMensal] = useState(true)
   const [diaFechamento, setDiaFechamento] = useState('')
   const [diaVencimento, setDiaVencimento] = useState('')
@@ -75,8 +240,39 @@ export function ContasTab() {
 
   const listaBancos = bancos.data ?? []
   const listaTitulares = titulares.data ?? []
+  const listaContas = contas.data ?? []
+  const contasCorrentes = listaContas.filter((c) => c.tipo === 'ContaCorrente')
+
   const bancoEfetivo = bancoId !== '' ? bancoId : listaBancos[0] ? String(listaBancos[0].id) : ''
-  const titularEfetivo = titularId !== '' ? titularId : (listaTitulares[0]?.id ?? '')
+  const titularPadrao = listaTitulares.find((titular) => titular.ehProprio) ?? listaTitulares[0]
+  const titularEfetivo = titularId !== '' ? titularId : (titularPadrao?.id ?? '')
+  const ehCartao = tipo === 'CartaoCredito'
+
+  function aoTrocarTipo(novoTipo: TipoConta) {
+    setTipo(novoTipo)
+    if (novoTipo !== 'CartaoCredito') {
+      setContaPaiId('')
+      setDiaFechamento('')
+      setDiaVencimento('')
+      setLimiteCredito('0')
+      setGeraFaturaMensal(novoTipo === 'ContaCorrente')
+    } else {
+      setGeraFaturaMensal(true)
+    }
+  }
+
+  function aoTrocarContaPai(novaContaPaiId: string) {
+    setContaPaiId(novaContaPaiId)
+    if (novaContaPaiId === '') {
+      return
+    }
+
+    const contaPai = contasCorrentes.find((c) => c.id === novaContaPaiId)
+    if (contaPai) {
+      setBancoId(String(contaPai.bancoId))
+      setTitularId(contaPai.titularId)
+    }
+  }
 
   function submeter(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -91,7 +287,7 @@ export function ContasTab() {
       return
     }
 
-    const limite = converterDecimal(limiteCredito)
+    const limite = ehCartao ? converterDecimal(limiteCredito) : 0
     if (limite < 0) {
       setErroLocal('Limite de crédito inválido.')
       return
@@ -105,14 +301,16 @@ export function ContasTab() {
         nome: nome.trim(),
         tipo,
         geraFaturaMensal,
-        diaFechamento: diaFechamento.trim() === '' ? null : Number(diaFechamento),
-        diaVencimento: diaVencimento.trim() === '' ? null : Number(diaVencimento),
+        diaFechamento: ehCartao && diaFechamento.trim() !== '' ? Number(diaFechamento) : null,
+        diaVencimento: ehCartao && diaVencimento.trim() !== '' ? Number(diaVencimento) : null,
         limiteCredito: limite,
         vigenciaInicio: vigenciaInicio === '' ? null : vigenciaInicio,
+        contaPaiId: ehCartao && contaPaiId !== '' ? contaPaiId : null,
       },
       {
         onSuccess: () => {
           setNome('')
+          setContaPaiId('')
           setDiaFechamento('')
           setDiaVencimento('')
           setLimiteCredito('0')
@@ -130,6 +328,7 @@ export function ContasTab() {
   }
 
   const erroMutacao = criar.error ?? editar.error ?? remover.error
+  const contasAgrupadas = agruparContas(listaContas)
 
   return (
     <div className="space-y-4">
@@ -137,17 +336,53 @@ export function ContasTab() {
         <CardHeader>
           <CardTitle className="text-base">Nova conta</CardTitle>
           <CardDescription>
-            Contas marcadas com fatura mensal passam a aparecer na cobertura da competência.
+            Escolha o tipo primeiro: contas correntes são únicas por banco e titular; cartões podem
+            ser vinculados a uma conta corrente (preenchendo banco e titular automaticamente) ou
+            cadastrados de forma independente.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={submeter} noValidate>
             <div className="space-y-1.5">
+              <Label htmlFor="conta-tipo">Tipo</Label>
+              <select
+                id="conta-tipo"
+                className={CLASSE_SELECT}
+                value={tipo}
+                onChange={(evento) => aoTrocarTipo(evento.target.value as TipoConta)}
+              >
+                <option value="CartaoCredito">Cartão de crédito</option>
+                <option value="ContaCorrente">Conta corrente</option>
+                <option value="Investimento">Investimento</option>
+                <option value="Carteira">Carteira</option>
+              </select>
+            </div>
+
+            {ehCartao ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="conta-pai">Conta corrente vinculada (opcional)</Label>
+                <select
+                  id="conta-pai"
+                  className={CLASSE_SELECT}
+                  value={contaPaiId}
+                  onChange={(evento) => aoTrocarContaPai(evento.target.value)}
+                >
+                  <option value="">Nenhuma (cartão independente)</option>
+                  {contasCorrentes.map((cc) => (
+                    <option key={cc.id} value={cc.id}>
+                      {cc.nome} · {cc.bancoNome} ({cc.titularNome})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+
+            <div className="space-y-1.5">
               <Label htmlFor="conta-nome">Nome</Label>
               <Input
                 id="conta-nome"
                 value={nome}
-                placeholder="Ex.: Itaú Black"
+                placeholder={ehCartao ? 'Ex.: Itaú Black' : 'Ex.: Inter CC'}
                 onChange={(evento) => setNome(evento.target.value)}
               />
             </div>
@@ -169,37 +404,21 @@ export function ContasTab() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="conta-tipo">Tipo</Label>
+              <Label htmlFor="conta-titular">Titular</Label>
               <select
-                id="conta-tipo"
+                id="conta-titular"
                 className={CLASSE_SELECT}
-                value={tipo}
-                onChange={(evento) => setTipo(evento.target.value as TipoConta)}
+                value={titularEfetivo}
+                disabled={listaTitulares.length === 0}
+                onChange={(evento) => setTitularId(evento.target.value)}
               >
-                <option value="CartaoCredito">Cartão de crédito</option>
-                <option value="ContaCorrente">Conta corrente</option>
-                <option value="Carteira">Carteira</option>
-                <option value="Investimento">Investimento</option>
+                {listaTitulares.map((titular) => (
+                  <option key={titular.id} value={titular.id}>
+                    {titular.ehProprio ? `${titular.nome} (Principal)` : titular.nome}
+                  </option>
+                ))}
               </select>
             </div>
-
-            {listaTitulares.length > 1 ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="conta-titular">Titular</Label>
-                <select
-                  id="conta-titular"
-                  className={CLASSE_SELECT}
-                  value={titularEfetivo}
-                  onChange={(evento) => setTitularId(evento.target.value)}
-                >
-                  {listaTitulares.map((titular) => (
-                    <option key={titular.id} value={titular.id}>
-                      {titular.nome}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
 
             <div className="space-y-1.5">
               <Label htmlFor="conta-vigencia">Vigência início</Label>
@@ -211,39 +430,43 @@ export function ContasTab() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="conta-fechamento">Dia fechamento</Label>
-              <Input
-                id="conta-fechamento"
-                type="number"
-                min={1}
-                max={31}
-                value={diaFechamento}
-                onChange={(evento) => setDiaFechamento(evento.target.value)}
-              />
-            </div>
+            {ehCartao ? (
+              <>
+                <div className="space-y-1.5">
+                  <Label htmlFor="conta-fechamento">Dia fechamento</Label>
+                  <Input
+                    id="conta-fechamento"
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={diaFechamento}
+                    onChange={(evento) => setDiaFechamento(evento.target.value)}
+                  />
+                </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="conta-vencimento">Dia vencimento</Label>
-              <Input
-                id="conta-vencimento"
-                type="number"
-                min={1}
-                max={31}
-                value={diaVencimento}
-                onChange={(evento) => setDiaVencimento(evento.target.value)}
-              />
-            </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="conta-vencimento">Dia vencimento</Label>
+                  <Input
+                    id="conta-vencimento"
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={diaVencimento}
+                    onChange={(evento) => setDiaVencimento(evento.target.value)}
+                  />
+                </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="conta-limite">Limite de crédito (R$)</Label>
-              <Input
-                id="conta-limite"
-                inputMode="decimal"
-                value={limiteCredito}
-                onChange={(evento) => setLimiteCredito(evento.target.value)}
-              />
-            </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="conta-limite">Limite de crédito (R$)</Label>
+                  <Input
+                    id="conta-limite"
+                    inputMode="decimal"
+                    value={limiteCredito}
+                    onChange={(evento) => setLimiteCredito(evento.target.value)}
+                  />
+                </div>
+              </>
+            ) : null}
 
             <div className="flex items-end pb-1.5">
               <label className="flex items-center gap-2 text-sm">
@@ -252,7 +475,7 @@ export function ContasTab() {
                   checked={geraFaturaMensal}
                   onChange={(evento) => setGeraFaturaMensal(evento.target.checked)}
                 />
-                Gera fatura mensal
+                {ehCartao ? 'Gera fatura mensal' : 'Gera extrato/documento mensal'}
               </label>
             </div>
 
@@ -287,74 +510,46 @@ export function ContasTab() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Contas ativas</CardTitle>
-          <CardDescription>{contas.data.length} conta(s) ativa(s).</CardDescription>
+          <CardDescription>{listaContas.length} conta(s) ativa(s).</CardDescription>
         </CardHeader>
         <CardContent>
-          {contas.data.length === 0 ? (
+          {listaContas.length === 0 ? (
             <EmptyState
               titulo="Nenhuma conta cadastrada"
               descricao="Cadastre sua primeira conta ou cartão acima para começar."
             />
           ) : (
-            <div className="overflow-x-auto" data-testid="configuracoes-contas">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nome</TableHead>
-                    <TableHead>Banco</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead>Fatura mensal</TableHead>
-                    <TableHead className="text-right">Limite</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {contas.data.map((conta) => (
-                    <TableRow key={conta.id}>
-                      <TableCell className="font-medium">{conta.nome}</TableCell>
-                      <TableCell>{conta.bancoNome}</TableCell>
-                      <TableCell>{ROTULO_TIPO_CONTA[conta.tipo]}</TableCell>
-                      <TableCell>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="xs"
-                          disabled={editar.isPending}
-                          onClick={() =>
-                            editar.mutate({
-                              id: conta.id,
-                              requisicao: {
-                                geraFaturaMensal: !conta.geraFaturaMensal,
-                                limparDiasFatura: false,
-                                limparVigenciaFim: false,
-                              },
-                            })
-                          }
-                        >
-                          {conta.geraFaturaMensal ? 'Sim' : 'Não'}
-                        </Button>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <MoneyText value={Number(conta.limiteCredito)} />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          aria-label={`Desativar ${conta.nome}`}
-                          disabled={remover.isPending}
-                          onClick={() => remover.mutate(conta.id)}
-                        >
-                          <Trash2Icon aria-hidden="true" />
-                          Desativar
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable
+              dados={contasAgrupadas}
+              chaveLinha={({ conta }) => conta.id}
+              testId="configuracoes-contas"
+              colunas={criarColunasContas({
+                listaTitulares,
+                editando: editar.isPending,
+                removendo: remover.isPending,
+                aoAlterarTitular: (id, novoTitularId) =>
+                  editar.mutate({
+                    id,
+                    requisicao: {
+                      titularId: novoTitularId,
+                      limparDiasFatura: false,
+                      limparVigenciaFim: false,
+                      limparContaPai: false,
+                    },
+                  }),
+                aoAlternarFatura: (conta) =>
+                  editar.mutate({
+                    id: conta.id,
+                    requisicao: {
+                      geraFaturaMensal: !conta.geraFaturaMensal,
+                      limparDiasFatura: false,
+                      limparVigenciaFim: false,
+                      limparContaPai: false,
+                    },
+                  }),
+                aoRemover: (id) => remover.mutate(id),
+              })}
+            />
           )}
         </CardContent>
       </Card>

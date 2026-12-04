@@ -61,8 +61,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista contas e categorias ativas do usuário autenticado. */
+        /** Lista contas, categorias e titulares ativos do usuário autenticado. */
         get: operations["ObterCatalogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogo/titulares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os titulares ativos do usuário para seletores da interface. */
+        get: operations["ListarCatalogoTitulares"];
         put?: never;
         post?: never;
         delete?: never;
@@ -78,25 +95,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista o catálogo global de bancos. */
+        /** Lista o catÃ¡logo global de bancos. */
         get: operations["ListarBancos"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/titulares": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lista os titulares cadastrados do usuário. */
-        get: operations["ListarTitulares"];
         put?: never;
         post?: never;
         delete?: never;
@@ -115,10 +115,27 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Autentica com e-mail e senha e devolve um JWT.
+         * Autentica com e-mail e senha, devolve um JWT e grava cookie HttpOnly de sessão.
          * @description Único caminho de autenticação fora de Development. A senha é verificada contra o hash PBKDF2 gravado no usuário dono.
          */
         post: operations["AutenticarComSenha"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove o cookie HttpOnly de sessão do navegador. */
+        post: operations["EncerrarSessao"];
         delete?: never;
         options?: never;
         head?: never;
@@ -169,11 +186,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista os arquivos do usuário, paginados. */
+        /** Lista os arquivos do usuário, paginados e opcionalmente filtrados por competência. */
         get: operations["ListarArquivos"];
         put?: never;
         /** Passo 3 do upload: confirma o envio e enfileira o arquivo (202 Accepted). */
         post: operations["ConfirmarUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/arquivos/{id}/conteudo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baixa ou visualiza o conteúdo original de um arquivo enviado. */
+        get: operations["BaixarConteudoArquivo"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -642,6 +676,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documentos/competencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista o resumo mês a mês de cobertura, documentos, divergências, revisão e alertas. */
+        get: operations["ListarResumoCompetencias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documentos/{id}": {
         parameters: {
             query?: never;
@@ -668,7 +719,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista as transações do dono com paginação e filtros de competência, conta, categoria e revisão. */
+        /** Lista as transações do dono com paginação e filtros de competência, conta, categoria, revisão e ignoradas nos cálculos. */
         get: operations["ListarTransacoes"];
         put?: never;
         post?: never;
@@ -691,8 +742,174 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edita categoria e/ou estabelecimento de uma transação, gravando RevisoesTransacao. */
+        /** Edita categoria, estabelecimento, contrapartida, recorrência e o indicador de ignorar nos cálculos, gravando RevisoesTransacao. */
         patch: operations["EditarTransacao"];
+        trace?: never;
+    };
+    "/api/recorrencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListarRecorrencias"];
+        put?: never;
+        post: operations["CriarRecorrencia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorrencias/resumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ObterResumoRecorrenciasMes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorrencias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ObterRecorrencia"];
+        put?: never;
+        post?: never;
+        delete: operations["RemoverRecorrencia"];
+        options?: never;
+        head?: never;
+        patch: operations["EditarRecorrencia"];
+        trace?: never;
+    };
+    "/api/recorrencias/{id}/ocorrencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListarOcorrenciasRecorrencia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorrencias/{id}/vinculos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VincularTransacaoRecorrencia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorrencias/{id}/vinculos/{transacaoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["DesvincularTransacaoRecorrencia"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorrencias/{id}/justificativas/{competencia}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["JustificarRecorrencia"];
+        post?: never;
+        delete: operations["RemoverJustificativaRecorrencia"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/titulares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os titulares cadastrados do usuÃ¡rio. */
+        get: operations["ListarTitulares"];
+        put?: never;
+        /** Cadastra um novo titular no escopo do usuÃ¡rio (EhProprio nasce falso). */
+        post: operations["CriarTitular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/titulares/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ObterTitular"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Atualiza nome, observaÃ§Ã£o ou situaÃ§Ã£o ativa de um titular. */
+        patch: operations["EditarTitular"];
+        trace?: never;
+    };
+    "/api/configuracao-financeira": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ObtÃ©m a configuraÃ§Ã£o financeira global ou de um titular (com fallback para a global). */
+        get: operations["ObterConfiguracaoFinanceira"];
+        /** Cria ou atualiza a configuraÃ§Ã£o financeira global ou o override de um titular. */
+        put: operations["SalvarConfiguracaoFinanceira"];
+        post?: never;
+        /** Remove o override de configuraÃ§Ã£o de um titular, retornando ao fallback global. */
+        delete: operations["RemoverOverrideConfiguracaoFinanceira"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/contas": {
@@ -790,70 +1007,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["EditarCategoriaRegra"];
-        trace?: never;
-    };
-    "/api/recorrentes/despesas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListarDespesasRecorrentes"];
-        put?: never;
-        post: operations["CriarDespesaRecorrente"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recorrentes/despesas/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ObterDespesaRecorrente"];
-        put?: never;
-        post?: never;
-        delete: operations["RemoverDespesaRecorrente"];
-        options?: never;
-        head?: never;
-        patch: operations["EditarDespesaRecorrente"];
-        trace?: never;
-    };
-    "/api/recorrentes/receitas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListarReceitasRecorrentes"];
-        put?: never;
-        post: operations["CriarReceitaRecorrente"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recorrentes/receitas/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ObterReceitaRecorrente"];
-        put?: never;
-        post?: never;
-        delete: operations["RemoverReceitaRecorrente"];
-        options?: never;
-        head?: never;
-        patch: operations["EditarReceitaRecorrente"];
         trace?: never;
     };
     "/api/previstos": {
@@ -1028,8 +1181,8 @@ export interface components {
             termoBuscaOriginal: string;
             termoBuscaNormalizado: string;
             /** Format: uuid */
-            categoriaId: string;
-            categoriaNome: string;
+            categoriaId: null | string;
+            categoriaNome: null | string;
             nomeExibicao: string;
             /** Format: uuid */
             contaId: null | string;
@@ -1044,6 +1197,11 @@ export interface components {
             criadoEm: string;
             /** Format: date-time */
             atualizadoEm: string;
+            /** Format: uuid */
+            recorrenciaId?: null | string;
+            recorrenciaDescricao?: null | string;
+            /** @default false */
+            ignorarEmCalculos: boolean;
         };
         CategoriaResposta: {
             /** Format: uuid */
@@ -1121,6 +1279,33 @@ export interface components {
             criadoEm: string;
             parcelas: components["schemas"]["ParcelaCompraResposta"][];
         };
+        ConfiguracaoFinanceiraResposta: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            titularId: null | string;
+            titularNome: null | string;
+            origem: string;
+            possuiOverride: boolean;
+            /** Format: double */
+            reservaMinima: number | string;
+            /** Format: double */
+            percentualPoupanca: number | string;
+            /** Format: int32 */
+            horizonteProjecaoMeses: number | string;
+            /** Format: double */
+            confiancaMinima: number | string;
+            /** Format: double */
+            limiteRevisaoValor: number | string;
+            /** Format: double */
+            toleranciaConciliacaoValor: number | string;
+            /** Format: double */
+            toleranciaDivergenciaFatura: number | string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
         ContaCatalogo: {
             /** Format: uuid */
             id: string;
@@ -1128,6 +1313,8 @@ export interface components {
             tipo: components["schemas"]["TipoConta"];
             cor: string;
             geraFaturaMensal: boolean;
+            /** Format: uuid */
+            titularId: string;
         };
         ContaCobertura: {
             /** Format: uuid */
@@ -1164,34 +1351,12 @@ export interface components {
             criadoEm: string;
             /** Format: date-time */
             atualizadoEm: string;
+            /** Format: uuid */
+            contaPaiId?: null | string;
+            contaPaiNome?: null | string;
         };
-        DespesaRecorrenteResposta: {
-            /** Format: uuid */
-            id: string;
-            descricao: string;
-            /** Format: double */
-            valor: number | string;
-            /** Format: int16 */
-            diaVencimento: number | string;
-            /** Format: uuid */
-            contaId: string;
-            contaNome: string;
-            /** Format: uuid */
-            categoriaId: string;
-            categoriaNome: string;
-            tipo: components["schemas"]["TipoDespesaRecorrente"];
-            geraFaturaNoCartao: boolean;
-            periodicidade: components["schemas"]["Periodicidade"];
-            /** Format: date */
-            vigenciaInicio: string;
-            /** Format: date */
-            vigenciaFim: null | string;
-            ativa: boolean;
-            /** Format: date-time */
-            criadoEm: string;
-            /** Format: date-time */
-            atualizadoEm: string;
-        };
+        /** @enum {unknown} */
+        DirecaoRecorrencia: "Despesa" | "Receita";
         DocumentoDetalhado: {
             /** Format: uuid */
             id: string;
@@ -1217,6 +1382,34 @@ export interface components {
             /** Format: date-time */
             atualizadoEm: string;
             transacoes: components["schemas"]["TransacaoResposta"][];
+            /** Format: uuid */
+            arquivoId?: null | string;
+            arquivoNomeOriginal?: null | string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            diferencaItens: number | string;
+            /** @default false */
+            temDivergencia: boolean;
+            contaTipo?: components["schemas"]["TipoConta"];
+            /** @default false */
+            contaIncompativel: boolean;
+            /**
+             * Format: double
+             * @default 0
+             */
+            somaItensIgnorados: number | string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            somaItensConsiderados: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            qtdTransacoesIgnoradas: number | string;
         };
         DocumentoResumido: {
             /** Format: uuid */
@@ -1242,6 +1435,56 @@ export interface components {
             criadoEm: string;
             /** Format: date-time */
             atualizadoEm: string;
+            /** Format: uuid */
+            arquivoId?: null | string;
+            arquivoNomeOriginal?: null | string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            diferencaItens: number | string;
+            /** @default false */
+            temDivergencia: boolean;
+            contaTipo?: components["schemas"]["TipoConta"];
+            /** @default false */
+            contaIncompativel: boolean;
+            /**
+             * Format: double
+             * @default 0
+             */
+            somaItensIgnorados: number | string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            somaItensConsiderados: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            qtdTransacoesIgnoradas: number | string;
+        };
+        HistoricoValorRecorrenciaResposta: {
+            /** Format: uuid */
+            id: string;
+            vigenteDesde: string;
+            /** Format: double */
+            valor: number | string;
+            justificativa: string;
+            /** Format: date-time */
+            criadoEm: string;
+        };
+        JustificativaRecorrenciaResposta: {
+            /** Format: uuid */
+            id: string;
+            competencia: string;
+            tipo: components["schemas"]["TipoJustificativaRecorrencia"];
+            tipoAlteracaoValor: null | components["schemas"]["TipoAlteracaoValor"];
+            descricao: string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
         };
         LancamentoPrevistoResposta: {
             /** Format: uuid */
@@ -1260,6 +1503,9 @@ export interface components {
             criadoEm: string;
             /** Format: date-time */
             atualizadoEm: string;
+            /** Format: uuid */
+            titularId?: null | string;
+            titularNome?: null | string;
         };
         LancamentoTemporarioResposta: {
             /** Format: uuid */
@@ -1314,6 +1560,34 @@ export interface components {
             criadoEm: string;
             /** Format: date-time */
             atualizadoEm: string;
+            /** Format: uuid */
+            titularId?: null | string;
+            titularNome?: null | string;
+        };
+        /** @enum {unknown} */
+        NaturezaRecorrencia: "Fixa" | "Variavel";
+        OcorrenciaRecorrenciaItem: {
+            competencia: string;
+            status: components["schemas"]["StatusOcorrenciaRecorrencia"];
+            precisaJustificativa: boolean;
+            /** Format: double */
+            valorEsperado: number | string;
+            /** Format: double */
+            valorReal: null | number | string;
+            /** Format: double */
+            valorAnoAnterior: null | number | string;
+            /** Format: double */
+            variacaoAnoAnteriorValor: null | number | string;
+            /** Format: double */
+            variacaoAnoAnteriorPercentual: null | number | string;
+            /** Format: uuid */
+            transacaoId: null | string;
+            /** Format: date */
+            transacaoData: null | string;
+            transacaoEstabelecimento: null | string;
+            transacaoNomeExibicao: null | string;
+            justificativaAusencia: null | components["schemas"]["JustificativaRecorrenciaResposta"];
+            justificativaValor: null | components["schemas"]["JustificativaRecorrenciaResposta"];
         };
         OrcamentoResposta: {
             /** Format: uuid */
@@ -1387,20 +1661,42 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
         };
-        ReceitaRecorrenteResposta: {
+        ProjecaoTitularResposta: {
+            /** Format: uuid */
+            titularId: string;
+            nome: string;
+            ehProprio: boolean;
+            competencias: components["schemas"]["CompetenciaProjetadaResposta"][];
+            /** Format: double */
+            saldoMinimoProjetado: number | string;
+            competenciaDoMinimo: string;
+        };
+        RecorrenciaResposta: {
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            transacaoOrigemId: string;
+            direcao: components["schemas"]["DirecaoRecorrencia"];
+            natureza: components["schemas"]["NaturezaRecorrencia"];
+            tipo: components["schemas"]["TipoRecorrencia"];
             descricao: string;
             /** Format: double */
             valor: number | string;
+            /** Format: double */
+            valorProjetado: number | string;
+            /** Format: double */
+            mediaUltimos12Meses: null | number | string;
+            /** Format: int32 */
+            quantidadeOcorrencias: number | string;
             /** Format: int16 */
-            diaRecebimento: number | string;
+            dia: number | string;
             /** Format: uuid */
             contaId: string;
             contaNome: string;
             /** Format: uuid */
             categoriaId: string;
             categoriaNome: string;
+            geraFaturaNoCartao: boolean;
             periodicidade: components["schemas"]["Periodicidade"];
             /** Format: date */
             vigenciaInicio: string;
@@ -1411,9 +1707,29 @@ export interface components {
             criadoEm: string;
             /** Format: date-time */
             atualizadoEm: string;
+            /** Format: uuid */
+            titularId?: null | string;
+            titularNome?: null | string;
+            historicoValores?: null | components["schemas"]["HistoricoValorRecorrenciaResposta"][];
         };
         RequisicaoAplicacaoRetroativa: {
             competenciaInicial: null | string;
+        };
+        RequisicaoAtualizarConfiguracaoFinanceira: {
+            /** Format: double */
+            reservaMinima: number | string;
+            /** Format: double */
+            percentualPoupanca: number | string;
+            /** Format: int32 */
+            horizonteProjecaoMeses: number | string;
+            /** Format: double */
+            confiancaMinima: number | string;
+            /** Format: double */
+            limiteRevisaoValor: number | string;
+            /** Format: double */
+            toleranciaConciliacaoValor: number | string;
+            /** Format: double */
+            toleranciaDivergenciaFatura: number | string;
         };
         RequisicaoChatConsultor: {
             pergunta: null | string;
@@ -1453,7 +1769,14 @@ export interface components {
         RequisicaoCorrecaoRevisao: {
             /** Format: uuid */
             categoriaId: string;
-            estabelecimento: null | string;
+            estabelecimento?: null | string;
+            nomeExibicao?: null | string;
+            /** @default true */
+            aplicarFuturas: boolean;
+            /** @default false */
+            escopoGlobal: boolean;
+            /** @default false */
+            aplicarAnteriores: boolean;
         };
         RequisicaoCriarCategoria: {
             nome: null | string;
@@ -1472,12 +1795,16 @@ export interface components {
         RequisicaoCriarCategoriaRegra: {
             termoBuscaOriginal: null | string;
             /** Format: uuid */
-            categoriaId: string;
+            categoriaId?: null | string;
             nomeExibicao?: null | string;
             /** Format: uuid */
             contaId?: null | string;
             /** Format: int32 */
             prioridade?: null | number | string;
+            /** Format: uuid */
+            recorrenciaId?: null | string;
+            /** @default false */
+            ignorarEmCalculos: boolean;
         };
         RequisicaoCriarConta: {
             /** Format: int32 */
@@ -1502,25 +1829,8 @@ export interface components {
              */
             limiteCredito: number | string;
             cor?: null | string;
-        };
-        RequisicaoCriarDespesaRecorrente: {
-            descricao: null | string;
-            /** Format: double */
-            valor: number | string;
-            /** Format: int32 */
-            diaVencimento: number | string;
             /** Format: uuid */
-            contaId: string;
-            /** Format: uuid */
-            categoriaId: string;
-            tipo: components["schemas"]["TipoDespesaRecorrente"];
-            periodicidade: components["schemas"]["Periodicidade"];
-            /** Format: date */
-            vigenciaInicio: string;
-            /** @default false */
-            geraFaturaNoCartao: boolean;
-            /** Format: date */
-            vigenciaFim?: null | string;
+            contaPaiId?: null | string;
         };
         RequisicaoCriarLancamentoPrevisto: {
             descricao: null | string;
@@ -1531,6 +1841,8 @@ export interface components {
             tipo: components["schemas"]["TipoLancamentoPrevisto"];
             /** Format: uuid */
             categoriaId: string;
+            /** Format: uuid */
+            titularId?: null | string;
         };
         RequisicaoCriarMeta: {
             nome: null | string;
@@ -1542,6 +1854,8 @@ export interface components {
             dataAlvo: string;
             /** Format: uuid */
             contaId?: null | string;
+            /** Format: uuid */
+            titularId?: null | string;
         };
         RequisicaoCriarOrcamento: {
             competencia: null | string;
@@ -1555,21 +1869,35 @@ export interface components {
              */
             alertaPercentual: number | string;
         };
-        RequisicaoCriarReceitaRecorrente: {
-            descricao: null | string;
+        RequisicaoCriarRecorrencia: {
+            /** Format: uuid */
+            transacaoOrigemId: string;
+            natureza: components["schemas"]["NaturezaRecorrencia"];
+            tipo: components["schemas"]["TipoRecorrencia"];
+            direcao?: null | components["schemas"]["DirecaoRecorrencia"];
+            descricao?: null | string;
             /** Format: double */
-            valor: number | string;
+            valor?: null | number | string;
             /** Format: int32 */
-            diaRecebimento: number | string;
+            dia?: null | number | string;
             /** Format: uuid */
-            contaId: string;
-            /** Format: uuid */
-            categoriaId: string;
-            periodicidade: components["schemas"]["Periodicidade"];
+            categoriaId?: null | string;
+            periodicidade?: components["schemas"]["Periodicidade"];
             /** Format: date */
-            vigenciaInicio: string;
+            vigenciaInicio?: null | string;
             /** Format: date */
             vigenciaFim?: null | string;
+            geraFaturaNoCartao?: null | boolean;
+            /** Format: uuid */
+            titularId?: null | string;
+            /** @default true */
+            aprenderRegraFuturas: boolean;
+            /** @default false */
+            escopoGlobal: boolean;
+        };
+        RequisicaoCriarTitular: {
+            nome: null | string;
+            observacao?: null | string;
         };
         RequisicaoDispensa: {
             /** Format: uuid */
@@ -1599,10 +1927,17 @@ export interface components {
         RequisicaoEditarCategoriaRegra: {
             /** Format: uuid */
             categoriaId?: null | string;
+            /** @default false */
+            limparCategoria: boolean;
             nomeExibicao?: null | string;
             /** Format: int32 */
             prioridade?: null | number | string;
             ativa?: null | boolean;
+            /** Format: uuid */
+            recorrenciaId?: null | string;
+            /** @default false */
+            limparRecorrencia: boolean;
+            ignorarEmCalculos?: null | boolean;
         };
         RequisicaoEditarConta: {
             nome?: null | string;
@@ -1627,27 +1962,10 @@ export interface components {
             /** @default false */
             limparVigenciaFim: boolean;
             ativa?: null | boolean;
-        };
-        RequisicaoEditarDespesaRecorrente: {
-            descricao?: null | string;
-            /** Format: double */
-            valor?: null | number | string;
-            /** Format: int32 */
-            diaVencimento?: null | number | string;
             /** Format: uuid */
-            contaId?: null | string;
-            /** Format: uuid */
-            categoriaId?: null | string;
-            tipo?: null | components["schemas"]["TipoDespesaRecorrente"];
-            geraFaturaNoCartao?: null | boolean;
-            periodicidade?: null | components["schemas"]["Periodicidade"];
-            /** Format: date */
-            vigenciaInicio?: null | string;
-            /** Format: date */
-            vigenciaFim?: null | string;
+            contaPaiId?: null | string;
             /** @default false */
-            limparVigenciaFim: boolean;
-            ativa?: null | boolean;
+            limparContaPai: boolean;
         };
         RequisicaoEditarDocumento: {
             /** Format: uuid */
@@ -1666,6 +1984,10 @@ export interface components {
             /** Format: uuid */
             categoriaId?: null | string;
             confirmado?: null | boolean;
+            /** Format: uuid */
+            titularId?: null | string;
+            /** @default false */
+            limparTitular: boolean;
         };
         RequisicaoEditarMeta: {
             nome?: null | string;
@@ -1682,6 +2004,10 @@ export interface components {
             /** @default false */
             limparConta: boolean;
             ativa?: null | boolean;
+            /** Format: uuid */
+            titularId?: null | string;
+            /** @default false */
+            limparTitular: boolean;
         };
         RequisicaoEditarOrcamento: {
             /** Format: double */
@@ -1689,16 +2015,21 @@ export interface components {
             /** Format: int32 */
             alertaPercentual?: null | number | string;
         };
-        RequisicaoEditarReceitaRecorrente: {
+        RequisicaoEditarRecorrencia: {
             descricao?: null | string;
             /** Format: double */
             valor?: null | number | string;
+            justificativaValor?: null | string;
+            competenciaReajuste?: null | string;
             /** Format: int32 */
-            diaRecebimento?: null | number | string;
+            dia?: null | number | string;
             /** Format: uuid */
             contaId?: null | string;
             /** Format: uuid */
             categoriaId?: null | string;
+            natureza?: null | components["schemas"]["NaturezaRecorrencia"];
+            tipo?: null | components["schemas"]["TipoRecorrencia"];
+            geraFaturaNoCartao?: null | boolean;
             periodicidade?: null | components["schemas"]["Periodicidade"];
             /** Format: date */
             vigenciaInicio?: null | string;
@@ -1707,14 +2038,51 @@ export interface components {
             /** @default false */
             limparVigenciaFim: boolean;
             ativa?: null | boolean;
+            /** Format: uuid */
+            titularId?: null | string;
+            /** @default false */
+            limparTitular: boolean;
+        };
+        RequisicaoEditarTitular: {
+            nome?: null | string;
+            observacao?: null | string;
+            /** @default false */
+            limparObservacao: boolean;
+            ativo?: null | boolean;
         };
         RequisicaoEditarTransacao: {
             /** Format: uuid */
             categoriaId?: null | string;
             estabelecimento?: null | string;
+            /** Format: uuid */
+            contaContrapartidaId?: null | string;
+            /** Format: uuid */
+            transacaoContrapartidaId?: null | string;
+            /** @default false */
+            limparContrapartida: boolean;
+            nomeExibicao?: null | string;
+            /** @default false */
+            limparNomeExibicao: boolean;
+            /** @default false */
+            aplicarFuturas: boolean;
+            /** @default false */
+            escopoGlobal: boolean;
+            /** @default false */
+            aplicarAnteriores: boolean;
+            /** Format: uuid */
+            recorrenciaId?: null | string;
+            /** @default false */
+            limparRecorrencia: boolean;
+            ignoradaEmCalculos?: null | boolean;
+            motivoIgnorada?: null | string;
         };
         RequisicaoFechamentoCompetencia: {
             competencia: null | string;
+        };
+        RequisicaoJustificarRecorrencia: {
+            tipo: components["schemas"]["TipoJustificativaRecorrencia"];
+            descricao: null | string;
+            tipoAlteracaoValor?: null | components["schemas"]["TipoAlteracaoValor"];
         };
         RequisicaoLancamento: {
             /** Format: uuid */
@@ -1732,6 +2100,10 @@ export interface components {
         RequisicaoLogin: {
             email: null | string;
             password: null | string;
+        };
+        RequisicaoReprocessarArquivo: {
+            /** @default false */
+            substituirDocumento: boolean;
         };
         RequisicaoSimulacaoCompra: {
             descricao: null | string;
@@ -1757,6 +2129,14 @@ export interface components {
             contaId?: null | string;
             competencia?: null | string;
         };
+        RequisicaoVincularTransacaoRecorrencia: {
+            /** Format: uuid */
+            transacaoId: string;
+            /** @default false */
+            aprenderFuturas: boolean;
+            /** @default false */
+            escopoGlobal: boolean;
+        };
         RespostaAlertas: {
             /** Format: int32 */
             total: number | string;
@@ -1773,6 +2153,7 @@ export interface components {
         RespostaCatalogo: {
             contas: components["schemas"]["ContaCatalogo"][];
             categorias: components["schemas"]["CategoriaCatalogo"][];
+            titulares: components["schemas"]["TitularCatalogo"][];
         };
         RespostaChatConsultor: {
             /** Format: uuid */
@@ -1850,6 +2231,10 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        RespostaOcorrenciasRecorrencia: {
+            recorrencia: components["schemas"]["RecorrenciaResposta"];
+            ocorrencias: components["schemas"]["OcorrenciaRecorrenciaItem"][];
+        };
         RespostaProjecao: {
             /** Format: int32 */
             horizonteMeses: number | string;
@@ -1857,6 +2242,7 @@ export interface components {
             /** Format: double */
             saldoMinimoProjetado: number | string;
             competenciaDoMinimo: string;
+            porTitular?: null | components["schemas"]["ProjecaoTitularResposta"][];
         };
         RespostaRelatorioCompetencia: {
             competencia: string;
@@ -1869,12 +2255,34 @@ export interface components {
             mesAnterior: null | components["schemas"]["ComparativoResposta"];
             projecao: components["schemas"]["CompetenciaProjetadaResposta"];
         };
+        RespostaResumoCompetencias: {
+            competenciaAtual: string;
+            itens: components["schemas"]["ResumoCompetenciaItem"][];
+        };
         RespostaResumoDiario: {
             competencia: string;
             alertas: components["schemas"]["AlertaResposta"][];
             limites: null | components["schemas"]["RespostaLimites"];
             /** Format: int32 */
             pendenciasRevisao: number | string;
+        };
+        RespostaResumoRecorrenciasMes: {
+            competencia: string;
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagas: number | string;
+            /** Format: int32 */
+            justificadas: number | string;
+            /** Format: int32 */
+            aguardandoDocumento: number | string;
+            /** Format: int32 */
+            ausentes: number | string;
+            /** Format: int32 */
+            valorAlterado: number | string;
+            /** Format: int32 */
+            pendentesJustificativa: number | string;
+            itens: components["schemas"]["ResumoRecorrenciaMesItem"][];
         };
         RespostaReversao: {
             /** Format: uuid */
@@ -1892,6 +2300,12 @@ export interface components {
             /** Format: uuid */
             regraId: null | string;
             regraCriada: boolean;
+            nomeExibicao?: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            transacoesAtualizadas: number | string;
         };
         RespostaSimulacaoCompra: {
             /** Format: uuid */
@@ -1934,6 +2348,67 @@ export interface components {
             email: null | string;
             nome: null | string;
         };
+        ResumoCompetenciaItem: {
+            competencia: string;
+            /** Format: double */
+            cobertura: number | string;
+            /** Format: int32 */
+            contasEsperadas: number | string;
+            /** Format: int32 */
+            contasRecebidas: number | string;
+            /** Format: int32 */
+            contasFaltantes: number | string;
+            /** Format: int32 */
+            contasDispensadas: number | string;
+            /** Format: int32 */
+            qtdDocumentos: number | string;
+            /** Format: int32 */
+            qtdDocumentosDivergentes: number | string;
+            /** Format: int32 */
+            qtdTransacoes: number | string;
+            /** Format: int32 */
+            qtdRevisaoPendente: number | string;
+            /** Format: int32 */
+            qtdAlertasAbertos: number | string;
+            statusMes: string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            qtdTransacoesIgnoradas: number | string;
+        };
+        ResumoRecorrenciaMesItem: {
+            /** Format: uuid */
+            recorrenciaId: string;
+            descricao: string;
+            direcao: components["schemas"]["DirecaoRecorrencia"];
+            natureza: components["schemas"]["NaturezaRecorrencia"];
+            tipo: components["schemas"]["TipoRecorrencia"];
+            /** Format: uuid */
+            contaId: string;
+            contaNome: string;
+            /** Format: uuid */
+            categoriaId: string;
+            categoriaNome: string;
+            /** Format: int16 */
+            dia: number | string;
+            status: components["schemas"]["StatusOcorrenciaRecorrencia"];
+            precisaJustificativa: boolean;
+            /** Format: double */
+            valorEsperado: number | string;
+            /** Format: double */
+            valorReal: null | number | string;
+            /** Format: double */
+            valorAnoAnterior: null | number | string;
+            /** Format: double */
+            variacaoAnoAnteriorValor: null | number | string;
+            /** Format: double */
+            variacaoAnoAnteriorPercentual: null | number | string;
+            /** Format: uuid */
+            transacaoId: null | string;
+            justificativaAusencia: null | components["schemas"]["JustificativaRecorrenciaResposta"];
+            justificativaValor: null | components["schemas"]["JustificativaRecorrenciaResposta"];
+        };
         /** @enum {unknown} */
         SeveridadeAlerta: "Baixa" | "Media" | "Alta";
         /** @enum {unknown} */
@@ -1944,6 +2419,8 @@ export interface components {
         StatusDocumento: "Recebido" | "Processando" | "AguardandoRevisao" | "Conciliado" | "Rejeitado";
         /** @enum {unknown} */
         StatusLancamentoTemporario: "Pendente" | "Sugerido" | "Conciliado" | "Descartado" | "NaoLocalizado";
+        /** @enum {unknown} */
+        StatusOcorrenciaRecorrencia: "Paga" | "AguardandoDocumento" | "Ausente" | "ValorAlterado" | "Justificada";
         /** @enum {unknown} */
         StatusPacing: "Abaixo" | "NoRitmo" | "Acelerado";
         /** @enum {unknown} */
@@ -1962,7 +2439,9 @@ export interface components {
             transacao: components["schemas"]["TransacaoConciliadaResposta"];
         };
         /** @enum {unknown} */
-        TipoAlerta: "DocumentoAusente" | "DivergenciaFatura" | "PacingAcelerado" | "ParcelaNaoEncontrada" | "LancamentoNaoLocalizado" | "ReservaRisco" | "OrcamentoEstourado";
+        TipoAlerta: "DocumentoAusente" | "DivergenciaFatura" | "PacingAcelerado" | "ParcelaNaoEncontrada" | "LancamentoNaoLocalizado" | "ReservaRisco" | "OrcamentoEstourado" | "RecorrenciaAusente" | "RecorrenciaValorAlterado";
+        /** @enum {unknown} */
+        TipoAlteracaoValor: "Pontual" | "Reajuste" | null;
         /** @enum {unknown} */
         TipoAlternativaCompra: "MenosParcelas" | "AdiarUmMes" | "ReduzirValor";
         /** @enum {unknown} */
@@ -1970,19 +2449,36 @@ export interface components {
         /** @enum {unknown} */
         TipoConta: "ContaCorrente" | "CartaoCredito" | "Carteira" | "Investimento";
         /** @enum {unknown} */
-        TipoDespesaRecorrente: "Fixa" | "Assinatura" | "Financiamento";
-        /** @enum {unknown} */
         TipoDocumento: "Fatura" | "Extrato";
+        /** @enum {unknown} */
+        TipoJustificativaRecorrencia: "Ausencia" | "AlteracaoValor";
         /** @enum {unknown} */
         TipoLancamentoPrevisto: "Receita" | "Despesa";
         /** @enum {unknown} */
         TipoMatch: "Automatico" | "Manual" | "Grupo";
         /** @enum {unknown} */
-        TipoTransacao: "Compra" | "Estorno" | "Pagamento" | "Tarifa" | "Juros";
+        TipoRecorrencia: "Conta" | "Assinatura" | "Financiamento" | "Salario" | "Outra";
+        /** @enum {unknown} */
+        TipoTransacao: "Compra" | "Estorno" | "Pagamento" | "Tarifa" | "Juros" | "Credito";
+        TitularCatalogo: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ehProprio: boolean;
+            ativo: boolean;
+            observacao: null | string;
+        };
         TitularResposta: {
             /** Format: uuid */
             id: string;
             nome: string;
+            ehProprio: boolean;
+            ativo: boolean;
+            observacao: null | string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
         };
         TotalCategoriaResposta: {
             /** Format: uuid */
@@ -2037,6 +2533,10 @@ export interface components {
             parcelaAtual: null | number | string;
             /** Format: date-time */
             criadoEm: string;
+            nomeExibicao?: null | string;
+            /** Format: uuid */
+            recorrenciaId?: null | string;
+            recorrenciaDescricao?: null | string;
         };
         TransacaoResposta: {
             /** Format: uuid */
@@ -2070,6 +2570,20 @@ export interface components {
             criadoEm: string;
             /** Format: date-time */
             atualizadoEm: string;
+            /** Format: uuid */
+            contaContrapartidaId?: null | string;
+            contaContrapartidaNome?: null | string;
+            /** Format: uuid */
+            transacaoContrapartidaId?: null | string;
+            nomeExibicao?: null | string;
+            /** Format: uuid */
+            recorrenciaId?: null | string;
+            recorrenciaDescricao?: null | string;
+            /** @default false */
+            ignoradaEmCalculos: boolean;
+            motivoIgnorada?: null | string;
+            /** Format: date-time */
+            ignoradaEm?: null | string;
         };
         /** @enum {unknown} */
         VereditoSimulacao: "Viavel" | "Apertado" | "Inviavel";
@@ -2122,6 +2636,26 @@ export interface operations {
             };
         };
     };
+    ListarCatalogoTitulares: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitularCatalogo"][];
+                };
+            };
+        };
+    };
     ListarBancos: {
         parameters: {
             query?: never;
@@ -2138,26 +2672,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BancoResposta"][];
-                };
-            };
-        };
-    };
-    ListarTitulares: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TitularResposta"][];
                 };
             };
         };
@@ -2201,6 +2715,24 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
+            };
+        };
+    };
+    EncerrarSessao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2273,6 +2805,7 @@ export interface operations {
     ListarArquivos: {
         parameters: {
             query?: {
+                competencia?: string;
                 pagina?: number | string;
                 tamanhoPagina?: number | string;
             };
@@ -2289,6 +2822,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginaArquivos"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -2335,6 +2877,37 @@ export interface operations {
             };
         };
     };
+    BaixarConteudoArquivo: {
+        parameters: {
+            query?: {
+                inline?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     ReprocessarArquivo: {
         parameters: {
             query?: never;
@@ -2344,7 +2917,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["RequisicaoReprocessarArquivo"];
+            };
+        };
         responses: {
             /** @description Accepted */
             202: {
@@ -2392,6 +2969,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };
@@ -2953,6 +3548,7 @@ export interface operations {
         parameters: {
             query?: {
                 horizonte?: number | string;
+                titularId?: string;
             };
             header?: never;
             path?: never;
@@ -2967,6 +3563,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RespostaProjecao"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Unprocessable Entity */
@@ -2984,6 +3589,7 @@ export interface operations {
         parameters: {
             query?: {
                 competencia?: string;
+                titularId?: string;
             };
             header?: never;
             path?: never;
@@ -3000,6 +3606,15 @@ export interface operations {
                     "application/json": components["schemas"]["RespostaLimites"];
                 };
             };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Unprocessable Entity */
             422: {
                 headers: {
@@ -3013,7 +3628,9 @@ export interface operations {
     };
     ObterRelatorioCompetencia: {
         parameters: {
-            query?: never;
+            query?: {
+                titularId?: string;
+            };
             header?: never;
             path: {
                 competencia: string;
@@ -3029,6 +3646,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RespostaRelatorioCompetencia"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Unprocessable Entity */
@@ -3155,6 +3781,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ReproduzirSimulacao: {
@@ -3221,6 +3856,15 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3403,6 +4047,28 @@ export interface operations {
             };
         };
     };
+    ListarResumoCompetencias: {
+        parameters: {
+            query?: {
+                limite?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaResumoCompetencias"];
+                };
+            };
+        };
+    };
     ObterDocumento: {
         parameters: {
             query?: never;
@@ -3522,7 +4188,11 @@ export interface operations {
                 competencia?: string;
                 contaId?: string;
                 categoriaId?: string;
+                documentoId?: string;
                 revisao?: string;
+                busca?: string;
+                apenasSemRecorrencia?: boolean;
+                ignorada?: boolean;
                 pagina?: number | string;
                 tamanhoPagina?: number | string;
             };
@@ -3575,6 +4245,696 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TransacaoResposta"];
                 };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarRecorrencias: {
+        parameters: {
+            query?: {
+                direcao?: components["schemas"]["DirecaoRecorrencia"];
+                incluirInativas?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorrenciaResposta"][];
+                };
+            };
+        };
+    };
+    CriarRecorrencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequisicaoCriarRecorrencia"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorrenciaResposta"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterResumoRecorrenciasMes: {
+        parameters: {
+            query?: {
+                competencia?: string;
+                titularId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaResumoRecorrenciasMes"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterRecorrencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorrenciaResposta"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoverRecorrencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EditarRecorrencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequisicaoEditarRecorrencia"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorrenciaResposta"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarOcorrenciasRecorrencia: {
+        parameters: {
+            query?: {
+                meses?: number | string;
+                ate?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaOcorrenciasRecorrencia"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    VincularTransacaoRecorrencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequisicaoVincularTransacaoRecorrencia"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DesvincularTransacaoRecorrencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                transacaoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    JustificarRecorrencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                competencia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequisicaoJustificarRecorrencia"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JustificativaRecorrenciaResposta"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoverJustificativaRecorrencia: {
+        parameters: {
+            query?: {
+                tipo?: components["schemas"]["TipoJustificativaRecorrencia"];
+            };
+            header?: never;
+            path: {
+                id: string;
+                competencia: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarTitulares: {
+        parameters: {
+            query?: {
+                incluirInativos?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitularResposta"][];
+                };
+            };
+        };
+    };
+    CriarTitular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequisicaoCriarTitular"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitularResposta"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterTitular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitularResposta"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EditarTitular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequisicaoEditarTitular"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitularResposta"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterConfiguracaoFinanceira: {
+        parameters: {
+            query?: {
+                titularId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoFinanceiraResposta"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SalvarConfiguracaoFinanceira: {
+        parameters: {
+            query?: {
+                titularId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequisicaoAtualizarConfiguracaoFinanceira"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoFinanceiraResposta"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoverOverrideConfiguracaoFinanceira: {
+        parameters: {
+            query: {
+                titularId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {
@@ -4132,342 +5492,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoriaRegraResposta"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unprocessable Entity */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ListarDespesasRecorrentes: {
-        parameters: {
-            query?: {
-                incluirInativas?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DespesaRecorrenteResposta"][];
-                };
-            };
-        };
-    };
-    CriarDespesaRecorrente: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequisicaoCriarDespesaRecorrente"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DespesaRecorrenteResposta"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unprocessable Entity */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ObterDespesaRecorrente: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DespesaRecorrenteResposta"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    RemoverDespesaRecorrente: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    EditarDespesaRecorrente: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequisicaoEditarDespesaRecorrente"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DespesaRecorrenteResposta"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unprocessable Entity */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ListarReceitasRecorrentes: {
-        parameters: {
-            query?: {
-                incluirInativas?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReceitaRecorrenteResposta"][];
-                };
-            };
-        };
-    };
-    CriarReceitaRecorrente: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequisicaoCriarReceitaRecorrente"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReceitaRecorrenteResposta"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unprocessable Entity */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ObterReceitaRecorrente: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReceitaRecorrenteResposta"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    RemoverReceitaRecorrente: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    EditarReceitaRecorrente: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequisicaoEditarReceitaRecorrente"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReceitaRecorrenteResposta"];
                 };
             };
             /** @description Not Found */

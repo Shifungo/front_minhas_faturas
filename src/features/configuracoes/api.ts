@@ -9,6 +9,11 @@ import { toApiError } from '@/lib/problem-details'
 
 export type BancoResposta = components['schemas']['BancoResposta']
 export type TitularResposta = components['schemas']['TitularResposta']
+export type RequisicaoCriarTitular = components['schemas']['RequisicaoCriarTitular']
+export type RequisicaoEditarTitular = components['schemas']['RequisicaoEditarTitular']
+export type ConfiguracaoFinanceiraResposta = components['schemas']['ConfiguracaoFinanceiraResposta']
+export type RequisicaoAtualizarConfiguracaoFinanceira =
+  components['schemas']['RequisicaoAtualizarConfiguracaoFinanceira']
 
 export type ContaResposta = components['schemas']['ContaResposta']
 export type RequisicaoCriarConta = components['schemas']['RequisicaoCriarConta']
@@ -23,13 +28,21 @@ export type TipoCategoria = components['schemas']['TipoCategoria']
 export type CategoriaRegraResposta = components['schemas']['CategoriaRegraResposta']
 export type RequisicaoCriarCategoriaRegra = components['schemas']['RequisicaoCriarCategoriaRegra']
 
-export type DespesaRecorrenteResposta = components['schemas']['DespesaRecorrenteResposta']
-export type RequisicaoCriarDespesaRecorrente =
-  components['schemas']['RequisicaoCriarDespesaRecorrente']
-
-export type ReceitaRecorrenteResposta = components['schemas']['ReceitaRecorrenteResposta']
-export type RequisicaoCriarReceitaRecorrente =
-  components['schemas']['RequisicaoCriarReceitaRecorrente']
+export type RecorrenciaResposta = components['schemas']['RecorrenciaResposta']
+export type RequisicaoCriarRecorrencia = components['schemas']['RequisicaoCriarRecorrencia']
+export type RequisicaoEditarRecorrencia = components['schemas']['RequisicaoEditarRecorrencia']
+export type DirecaoRecorrencia = components['schemas']['DirecaoRecorrencia']
+export type NaturezaRecorrencia = components['schemas']['NaturezaRecorrencia']
+export type TipoRecorrencia = components['schemas']['TipoRecorrencia']
+export type RespostaOcorrenciasRecorrencia = components['schemas']['RespostaOcorrenciasRecorrencia']
+export type OcorrenciaRecorrenciaItem = components['schemas']['OcorrenciaRecorrenciaItem']
+export type StatusOcorrenciaRecorrencia = components['schemas']['StatusOcorrenciaRecorrencia']
+export type TipoJustificativaRecorrencia = components['schemas']['TipoJustificativaRecorrencia']
+export type TipoAlteracaoValor = components['schemas']['TipoAlteracaoValor']
+export type RequisicaoJustificarRecorrencia = components['schemas']['RequisicaoJustificarRecorrencia']
+export type RequisicaoVincularTransacaoRecorrencia =
+  components['schemas']['RequisicaoVincularTransacaoRecorrencia']
+export type TransacaoParaVinculo = components['schemas']['TransacaoResposta']
 
 export type LancamentoPrevistoResposta = components['schemas']['LancamentoPrevistoResposta']
 export type RequisicaoCriarLancamentoPrevisto =
@@ -51,8 +64,50 @@ export async function listarBancos(): Promise<BancoResposta[]> {
   return expectOk(await api.GET('/api/bancos'))
 }
 
-export async function listarTitulares(): Promise<TitularResposta[]> {
-  return expectOk(await api.GET('/api/titulares'))
+export async function listarTitulares(incluirInativos = false): Promise<TitularResposta[]> {
+  return expectOk(
+    await api.GET('/api/titulares', { params: { query: { incluirInativos } } }),
+  )
+}
+
+export async function criarTitular(body: RequisicaoCriarTitular): Promise<TitularResposta> {
+  return expectOk(await api.POST('/api/titulares', { body }))
+}
+
+export async function editarTitular(
+  id: string,
+  body: RequisicaoEditarTitular,
+): Promise<TitularResposta> {
+  return expectOk(await api.PATCH('/api/titulares/{id}', { params: { path: { id } }, body }))
+}
+
+export async function obterConfiguracaoFinanceira(
+  titularId: string | null = null,
+): Promise<ConfiguracaoFinanceiraResposta> {
+  return expectOk(
+    await api.GET('/api/configuracao-financeira', {
+      params: { query: titularId !== null && titularId !== '' ? { titularId } : {} },
+    }),
+  )
+}
+
+export async function salvarConfiguracaoFinanceira(
+  titularId: string | null,
+  body: RequisicaoAtualizarConfiguracaoFinanceira,
+): Promise<ConfiguracaoFinanceiraResposta> {
+  return expectOk(
+    await api.PUT('/api/configuracao-financeira', {
+      params: { query: titularId !== null && titularId !== '' ? { titularId } : {} },
+      body,
+    }),
+  )
+}
+
+export async function removerOverrideConfiguracaoFinanceira(titularId: string): Promise<void> {
+  const resultado = await api.DELETE('/api/configuracao-financeira', {
+    params: { query: { titularId } },
+  })
+  lancarSeErro(resultado)
 }
 
 export async function listarContas(incluirInativas = false): Promise<ContaResposta[]> {
@@ -106,42 +161,127 @@ export async function removerRegra(id: string): Promise<void> {
   lancarSeErro(resultado)
 }
 
-export async function listarDespesasRecorrentes(): Promise<DespesaRecorrenteResposta[]> {
+export async function listarRecorrencias(
+  direcao?: DirecaoRecorrencia,
+  incluirInativas = false,
+): Promise<RecorrenciaResposta[]> {
   return expectOk(
-    await api.GET('/api/recorrentes/despesas', { params: { query: { incluirInativas: false } } }),
+    await api.GET('/api/recorrencias', {
+      params: {
+        query: {
+          incluirInativas,
+          ...(direcao !== undefined ? { direcao } : {}),
+        },
+      },
+    }),
   )
 }
 
-export async function criarDespesaRecorrente(
-  body: RequisicaoCriarDespesaRecorrente,
-): Promise<DespesaRecorrenteResposta> {
-  return expectOk(await api.POST('/api/recorrentes/despesas', { body }))
+export async function criarRecorrencia(
+  body: RequisicaoCriarRecorrencia,
+): Promise<RecorrenciaResposta> {
+  return expectOk(await api.POST('/api/recorrencias', { body }))
 }
 
-export async function removerDespesaRecorrente(id: string): Promise<void> {
-  const resultado = await api.DELETE('/api/recorrentes/despesas/{id}', {
-    params: { path: { id } },
+export async function editarRecorrencia(
+  id: string,
+  body: RequisicaoEditarRecorrencia,
+): Promise<RecorrenciaResposta> {
+  return expectOk(await api.PATCH('/api/recorrencias/{id}', { params: { path: { id } }, body }))
+}
+
+export async function removerRecorrencia(id: string): Promise<void> {
+  const resultado = await api.DELETE('/api/recorrencias/{id}', { params: { path: { id } } })
+  lancarSeErro(resultado)
+}
+
+export async function listarOcorrenciasRecorrencia(
+  id: string,
+  meses = 12,
+  ate?: string,
+): Promise<RespostaOcorrenciasRecorrencia> {
+  return expectOk(
+    await api.GET('/api/recorrencias/{id}/ocorrencias', {
+      params: {
+        path: { id },
+        query: { meses, ...(ate !== undefined && ate !== '' ? { ate } : {}) },
+      },
+    }),
+  )
+}
+
+export async function vincularTransacaoRecorrencia(
+  recorrenciaId: string,
+  body: RequisicaoVincularTransacaoRecorrencia,
+): Promise<void> {
+  const resultado = await api.POST('/api/recorrencias/{id}/vinculos', {
+    params: { path: { id: recorrenciaId } },
+    body,
   })
   lancarSeErro(resultado)
 }
 
-export async function listarReceitasRecorrentes(): Promise<ReceitaRecorrenteResposta[]> {
-  return expectOk(
-    await api.GET('/api/recorrentes/receitas', { params: { query: { incluirInativas: false } } }),
+export async function desvincularTransacaoRecorrencia(
+  recorrenciaId: string,
+  transacaoId: string,
+): Promise<void> {
+  const resultado = await api.DELETE('/api/recorrencias/{id}/vinculos/{transacaoId}', {
+    params: { path: { id: recorrenciaId, transacaoId } },
+  })
+  lancarSeErro(resultado)
+}
+
+export async function justificarRecorrencia(
+  recorrenciaId: string,
+  competencia: string,
+  body: RequisicaoJustificarRecorrencia,
+): Promise<void> {
+  expectOk(
+    await api.PUT('/api/recorrencias/{id}/justificativas/{competencia}', {
+      params: { path: { id: recorrenciaId, competencia } },
+      body,
+    }),
   )
 }
 
-export async function criarReceitaRecorrente(
-  body: RequisicaoCriarReceitaRecorrente,
-): Promise<ReceitaRecorrenteResposta> {
-  return expectOk(await api.POST('/api/recorrentes/receitas', { body }))
-}
-
-export async function removerReceitaRecorrente(id: string): Promise<void> {
-  const resultado = await api.DELETE('/api/recorrentes/receitas/{id}', {
-    params: { path: { id } },
+export async function removerJustificativaRecorrencia(
+  recorrenciaId: string,
+  competencia: string,
+  tipo: TipoJustificativaRecorrencia,
+): Promise<void> {
+  const resultado = await api.DELETE('/api/recorrencias/{id}/justificativas/{competencia}', {
+    params: { path: { id: recorrenciaId, competencia }, query: { tipo } },
   })
   lancarSeErro(resultado)
+}
+
+export async function buscarTransacoesParaRecorrencia(params: {
+  busca?: string
+  competencia?: string
+  contaId?: string
+  apenasSemRecorrencia?: boolean
+}): Promise<TransacaoParaVinculo[]> {
+  const pagina = expectOk(
+    await api.GET('/api/transacoes', {
+      params: {
+        query: {
+          ...(params.busca !== undefined && params.busca.trim() !== ''
+            ? { busca: params.busca.trim() }
+            : {}),
+          ...(params.competencia !== undefined && params.competencia !== ''
+            ? { competencia: params.competencia }
+            : {}),
+          ...(params.contaId !== undefined && params.contaId !== ''
+            ? { contaId: params.contaId }
+            : {}),
+          ...(params.apenasSemRecorrencia === true ? { apenasSemRecorrencia: true } : {}),
+          pagina: 1,
+          tamanhoPagina: 25,
+        },
+      },
+    }),
+  )
+  return pagina.itens
 }
 
 export async function listarPrevistos(): Promise<LancamentoPrevistoResposta[]> {

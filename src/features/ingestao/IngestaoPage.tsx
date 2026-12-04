@@ -1,5 +1,6 @@
 import { ArquivosTable } from '@/features/ingestao/ArquivosTable'
 import { CoberturaPanel } from '@/features/ingestao/CoberturaPanel'
+import { DocumentosPanel } from '@/features/ingestao/DocumentosPanel'
 import { UploadCard } from '@/features/ingestao/UploadCard'
 import { formatCompetencia } from '@/lib/competencia'
 
@@ -33,6 +34,8 @@ export function IngestaoPage({ competencia }: IngestaoPageProps) {
         <UploadCard competencia={competencia} />
         <CoberturaPanel competencia={competencia} />
       </div>
+
+      <DocumentosPanel competencia={competencia} />
 
       <ArquivosTable competencia={competencia} />
     </section>

@@ -1,5 +1,6 @@
 import { AlertCircleIcon, FilesIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
+import { DataTable, type ColunaDataTable } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
 import { StatusBadge } from '@/components/StatusBadge'
@@ -7,24 +8,108 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import type { ArquivoResumido } from '@/features/ingestao/api'
 import {
   paginaTemProcessamento,
   useArquivos,
   useReprocessarArquivo,
 } from '@/features/ingestao/queries'
+import { formatCompetencia } from '@/lib/competencia'
 import { formatarDataHora, formatarTamanho } from '@/lib/formatos'
 import { isApiError, problemDetailText } from '@/lib/problem-details'
 
+interface ContextoColunasArquivos {
+  readonly reprocessando: boolean
+  readonly reprocessandoId: string | null
+  readonly aoReprocessar: (arquivo: ArquivoResumido) => void
+}
+
+function criarColunasArquivos(
+  ctx: ContextoColunasArquivos,
+): readonly ColunaDataTable<ArquivoResumido>[] {
+  return [
+    {
+      id: 'arquivo',
+      cabecalho: 'Arquivo',
+      ordenarPor: (arquivo) => arquivo.nomeOriginal,
+      classeCelula: 'max-w-64 truncate',
+      celula: (arquivo) => <span title={arquivo.nomeOriginal}>{arquivo.nomeOriginal}</span>,
+    },
+    {
+      id: 'tipo',
+      cabecalho: 'Tipo',
+      ordenarPor: (arquivo) => arquivo.mimeType,
+      classeCelula: 'text-muted-foreground',
+      celula: (arquivo) => arquivo.mimeType ?? '—',
+    },
+    {
+      id: 'tamanho',
+      cabecalho: 'Tamanho',
+      ordenarPor: (arquivo) => Number(arquivo.tamanhoBytes),
+      classeCelula: 'text-muted-foreground',
+      celula: (arquivo) => formatarTamanho(arquivo.tamanhoBytes),
+    },
+    {
+      id: 'status',
+      cabecalho: 'Status',
+      ordenarPor: (arquivo) => arquivo.status,
+      celula: (arquivo) => (
+        <>
+          <StatusBadge status={arquivo.status} />
+          {arquivo.erroMensagem !== null ? (
+            <p className="mt-1 max-w-56 text-xs whitespace-normal text-destructive">
+              {arquivo.erroMensagem}
+            </p>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      id: 'atualizado',
+      cabecalho: 'Atualizado',
+      ordenarPor: (arquivo) => arquivo.atualizadoEm,
+      classeCelula: 'text-muted-foreground',
+      celula: (arquivo) => formatarDataHora(arquivo.atualizadoEm),
+    },
+    {
+      id: 'acoes',
+      cabecalho: 'Ações',
+      alinhamento: 'right',
+      celula: (arquivo) => {
+        const reprocessandoEsteArquivo = ctx.reprocessando && ctx.reprocessandoId === arquivo.id
+        const podeReprocessar = arquivo.status === 'Falha' || arquivo.status === 'Processado'
+
+        return podeReprocessar ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            disabled={ctx.reprocessando}
+            onClick={() => ctx.aoReprocessar(arquivo)}
+          >
+            <RefreshCwIcon aria-hidden="true" />
+            {reprocessandoEsteArquivo ? 'Enviando…' : 'Reprocessar'}
+          </Button>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        )
+      },
+    },
+  ]
+}
+
 interface ArquivosTableProps {
-  /** Competência `AAAA-MM` ativa, usada na invalidação de cache. */
+  /** Competência `AAAA-MM` ativa, usada na invalidação de cache (e no filtro quando `filtrarPorCompetencia` é `true`). */
   readonly competencia: string | null
+  /** Quando `true`, lista somente as importações vinculadas à competência ativa. */
+  readonly filtrarPorCompetencia?: boolean
 }
 
 /**
@@ -32,12 +117,17 @@ interface ArquivosTableProps {
  *
  * Enquanto existir arquivo em `Pendente` ou `Processando`, a consulta se
  * repete a cada 3 s (`docs/08-frontend.md` §5.4); ao terminar, a cobertura é
- * invalidada uma única vez. A tela nunca infere o resultado do processamento —
- * só exibe o status devolvido pela API.
+ * invalidada uma única vez. Arquivos em `Falha` podem ser reenviados direto
+ * para a fila; arquivos em `Processado` abrem diálogo de confirmação para
+ * substituição atômica explícita (`substituirDocumento: true`, Fase 8B).
  */
-export function ArquivosTable({ competencia }: ArquivosTableProps) {
+export function ArquivosTable({
+  competencia,
+  filtrarPorCompetencia = false,
+}: ArquivosTableProps) {
   const [pagina, setPagina] = useState(1)
-  const consulta = useArquivos(pagina, competencia)
+  const [arquivoParaSubstituir, setArquivoParaSubstituir] = useState<ArquivoResumido | null>(null)
+  const consulta = useArquivos(pagina, competencia, filtrarPorCompetencia)
   const reprocessar = useReprocessarArquivo(competencia)
 
   const arquivos = consulta.data?.itens ?? []
@@ -49,6 +139,16 @@ export function ArquivosTable({ competencia }: ArquivosTableProps) {
           Math.ceil(Number(consulta.data.total) / Number(consulta.data.tamanhoPagina)),
         )
   const emProcessamento = paginaTemProcessamento(consulta.data)
+
+  function confirmarSubstituicao() {
+    if (arquivoParaSubstituir === null) {
+      return
+    }
+
+    const alvo = arquivoParaSubstituir
+    setArquivoParaSubstituir(null)
+    reprocessar.mutate({ id: alvo.id, substituirDocumento: true })
+  }
 
   function renderizarConteudo() {
     if (consulta.isPending) {
@@ -78,74 +178,32 @@ export function ArquivosTable({ competencia }: ArquivosTableProps) {
     if (arquivos.length === 0) {
       return (
         <EmptyState
-          titulo="Nenhum arquivo enviado"
-          descricao="Envie a primeira fatura ou extrato para começar o acompanhamento."
+          titulo={filtrarPorCompetencia ? 'Nenhuma importação neste mês' : 'Nenhum arquivo enviado'}
+          descricao={
+            filtrarPorCompetencia
+              ? 'Envie faturas ou extratos na tela de Ingestão para acompanhar as importações deste mês.'
+              : 'Envie a primeira fatura ou extrato para começar o acompanhamento.'
+          }
           icone={<FilesIcon className="size-8" />}
         />
       )
     }
 
+    const colunas = criarColunasArquivos({
+      reprocessando: reprocessar.isPending,
+      reprocessandoId: reprocessar.variables?.id ?? null,
+      aoReprocessar: (arquivo) => {
+        if (arquivo.status === 'Processado') {
+          setArquivoParaSubstituir(arquivo)
+        } else {
+          reprocessar.mutate({ id: arquivo.id, substituirDocumento: false })
+        }
+      },
+    })
+
     return (
       <div className="space-y-3">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Arquivo</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead>Tamanho</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Atualizado</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {arquivos.map((arquivo) => {
-              const reprocessandoEsteArquivo =
-                reprocessar.isPending && reprocessar.variables === arquivo.id
-
-              return (
-                <TableRow key={arquivo.id}>
-                  <TableCell className="max-w-64 truncate" title={arquivo.nomeOriginal}>
-                    {arquivo.nomeOriginal}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {arquivo.mimeType ?? '—'}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {formatarTamanho(arquivo.tamanhoBytes)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={arquivo.status} />
-                    {arquivo.erroMensagem !== null ? (
-                      <p className="mt-1 max-w-56 text-xs whitespace-normal text-destructive">
-                        {arquivo.erroMensagem}
-                      </p>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {formatarDataHora(arquivo.atualizadoEm)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {arquivo.status === 'Falha' ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xs"
-                        disabled={reprocessar.isPending}
-                        onClick={() => reprocessar.mutate(arquivo.id)}
-                      >
-                        <RefreshCwIcon aria-hidden="true" />
-                        {reprocessandoEsteArquivo ? 'Enviando…' : 'Reprocessar'}
-                      </Button>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
+        <DataTable dados={arquivos} colunas={colunas} chaveLinha={(arquivo) => arquivo.id} />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">
@@ -179,9 +237,15 @@ export function ArquivosTable({ competencia }: ArquivosTableProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Arquivos enviados</CardTitle>
+        <CardTitle className="text-base">
+          {filtrarPorCompetencia ? 'Importações do mês' : 'Arquivos enviados'}
+        </CardTitle>
         <CardDescription>
-          Estados vindos da API. Quando nada está pendente, o acompanhamento automático para.
+          {filtrarPorCompetencia
+            ? competencia === null
+              ? 'Mostrando arquivos enviados. Escolha uma competência para filtrar por mês.'
+              : `Importações vinculadas a ${formatCompetencia(competencia)}. Estados vindos da API.`
+            : 'Estados vindos da API. Quando nada está pendente, o acompanhamento automático para.'}
         </CardDescription>
       </CardHeader>
 
@@ -207,6 +271,53 @@ export function ArquivosTable({ competencia }: ArquivosTableProps) {
         ) : null}
 
         {renderizarConteudo()}
+
+        <Dialog
+          open={arquivoParaSubstituir !== null}
+          onOpenChange={(aberto) => {
+            if (!aberto) {
+              setArquivoParaSubstituir(null)
+            }
+          }}
+        >
+          <DialogContent data-testid="reprocessar-confirmacao">
+            <DialogHeader>
+              <DialogTitle>Reprocessar arquivo e substituir documento?</DialogTitle>
+              <DialogDescription>
+                {arquivoParaSubstituir?.nomeOriginal ?? ''}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <p>
+                O arquivo será extraído novamente. Enquanto a extração roda, o documento atual
+                permanece intacto — se houver falha na IA, nenhum dado é perdido.
+              </p>
+              <p>
+                Após a extração bem-sucedida, as transações do documento serão substituídas
+                atomicamente, alertas antigos de divergência serão resolvidos e suas regras
+                manuais de categoria serão reaplicadas automaticamente.
+              </p>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setArquivoParaSubstituir(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                onClick={confirmarSubstituicao}
+                disabled={reprocessar.isPending}
+              >
+                Confirmar reprocessamento
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   )

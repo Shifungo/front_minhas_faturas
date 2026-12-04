@@ -131,6 +131,7 @@ describe('RevisaoPage', () => {
       nomeCategoria: 'Mercado',
       regraId: null,
       regraCriada: false,
+      transacoesAtualizadas: 0,
     } satisfies RespostaRevisao)
 
     const usuario = userEvent.setup()
@@ -152,6 +153,8 @@ describe('RevisaoPage', () => {
       nomeCategoria: 'Transporte',
       regraId: 'regra-1',
       regraCriada: true,
+      nomeExibicao: 'Padaria Pão Quente',
+      transacoesAtualizadas: 0,
     } satisfies RespostaRevisao)
     apiMock.aplicarRetroativo.mockResolvedValue({
       termoBusca: 'mercado',
@@ -166,7 +169,7 @@ describe('RevisaoPage', () => {
     await usuario.click((await screen.findAllByRole('button', { name: 'Corrigir' }))[0])
     await usuario.selectOptions(await screen.findByLabelText('Categoria'), 'categoria-transporte')
 
-    const campoEstabelecimento = screen.getByLabelText('Estabelecimento')
+    const campoEstabelecimento = screen.getByLabelText('Nome de exibição')
     await usuario.clear(campoEstabelecimento)
     await usuario.type(campoEstabelecimento, 'Padaria Pão Quente')
     await usuario.click(screen.getByRole('button', { name: 'Confirmar correção' }))
@@ -175,6 +178,10 @@ describe('RevisaoPage', () => {
       expect(apiMock.corrigirRevisao).toHaveBeenCalledWith('transacao-1', {
         categoriaId: 'categoria-transporte',
         estabelecimento: 'Padaria Pão Quente',
+        nomeExibicao: 'Padaria Pão Quente',
+        aplicarFuturas: true,
+        escopoGlobal: false,
+        aplicarAnteriores: false,
       })
     })
 

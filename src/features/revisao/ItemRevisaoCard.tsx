@@ -46,23 +46,31 @@ export function ItemRevisaoCard({
 }: ItemRevisaoCardProps) {
   const [dialogoAberto, setDialogoAberto] = useState(false)
   const [categoriaId, setCategoriaId] = useState(item.categoriaId)
-  const [estabelecimento, setEstabelecimento] = useState(item.estabelecimento)
+  const [nomeExibicao, setNomeExibicao] = useState(item.nomeExibicao ?? item.estabelecimento)
+  const [aplicarFuturas, setAplicarFuturas] = useState(true)
+  const [escopoGlobal, setEscopoGlobal] = useState(false)
+  const [aplicarAnteriores, setAplicarAnteriores] = useState(false)
 
   const motivos = descreverMotivos(item)
   const ocupado = aprovando || corrigindo
   const idCampoCategoria = `correcao-categoria-${item.id}`
   const idCampoEstabelecimento = `correcao-estabelecimento-${item.id}`
+  const nomePrincipal = item.nomeExibicao ?? item.estabelecimento
 
   function fecharDialogo() {
     setDialogoAberto(false)
   }
 
   function confirmarCorrecao() {
-    const texto = estabelecimento.trim()
+    const texto = nomeExibicao.trim()
 
     aoCorrigir({
       categoriaId,
       estabelecimento: texto === '' ? null : texto,
+      nomeExibicao: texto === '' ? null : texto,
+      aplicarFuturas,
+      escopoGlobal,
+      aplicarAnteriores,
     })
     fecharDialogo()
   }
@@ -72,7 +80,12 @@ export function ItemRevisaoCard({
       <CardHeader className="gap-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <CardTitle className="text-base">{item.estabelecimento}</CardTitle>
+            <CardTitle className="text-base">{nomePrincipal}</CardTitle>
+            {item.nomeExibicao !== null &&
+            item.nomeExibicao !== undefined &&
+            item.nomeExibicao !== item.estabelecimento ? (
+              <p className="text-xs text-muted-foreground">Original: {item.estabelecimento}</p>
+            ) : null}
             <CardDescription>
               {formatarData(item.dataCompra)} · {formatCompetencia(item.competencia)}
               {item.parcelaAtual === null ? '' : ` · Parcela ${String(item.parcelaAtual)}`}
@@ -155,13 +168,53 @@ export function ItemRevisaoCard({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={idCampoEstabelecimento}>Estabelecimento</Label>
+              <Label htmlFor={idCampoEstabelecimento}>Nome de exibição</Label>
               <Input
                 id={idCampoEstabelecimento}
-                value={estabelecimento}
+                value={nomeExibicao}
                 placeholder="Ex.: Padaria Pão Quente"
-                onChange={(evento) => setEstabelecimento(evento.target.value)}
+                onChange={(evento) => setNomeExibicao(evento.target.value)}
               />
+              <p className="text-xs text-muted-foreground">
+                Termo original na fatura (usado no match exato): <code>{item.estabelecimento}</code>
+              </p>
+            </div>
+
+            <div className="space-y-2 rounded-lg border p-3 text-sm">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={aplicarFuturas}
+                  onChange={(evento) => setAplicarFuturas(evento.target.checked)}
+                />
+                <span>Aplicar a futuras transações deste estabelecimento</span>
+              </label>
+
+              {aplicarFuturas ? (
+                <div className="pl-6">
+                  <Label htmlFor={`correcao-escopo-${item.id}`} className="text-xs">
+                    Escopo da regra
+                  </Label>
+                  <select
+                    id={`correcao-escopo-${item.id}`}
+                    className="mt-1 h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm text-foreground"
+                    value={escopoGlobal ? 'global' : 'conta'}
+                    onChange={(evento) => setEscopoGlobal(evento.target.value === 'global')}
+                  >
+                    <option value="conta">Somente esta conta</option>
+                    <option value="global">Todas as contas</option>
+                  </select>
+                </div>
+              ) : null}
+
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={aplicarAnteriores}
+                  onChange={(evento) => setAplicarAnteriores(evento.target.checked)}
+                />
+                <span>Aplicar também às transações já importadas</span>
+              </label>
             </div>
           </div>
 

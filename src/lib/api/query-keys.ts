@@ -16,6 +16,19 @@ export interface LancamentoFiltro {
   readonly competencia?: string
 }
 
+export interface TransacaoFiltro {
+  readonly competencia?: string
+  readonly contaId?: string
+  readonly categoriaId?: string
+  readonly documentoId?: string
+  readonly revisao?: string
+  readonly busca?: string
+  readonly apenasSemRecorrencia?: boolean
+  readonly ignorada?: boolean
+  readonly pagina?: number
+  readonly tamanhoPagina?: number
+}
+
 export interface AlertaFiltro {
   readonly competencia?: string
   readonly situacao?: string
@@ -28,7 +41,14 @@ export const queryKeys = {
 
   bancos: () => ['bancos'] as const,
 
-  titulares: () => ['titulares'] as const,
+  titulares: (incluirInativos = false) => ['titulares', incluirInativos] as const,
+
+  titularesTodos: () => ['titulares'] as const,
+
+  configuracaoFinanceira: (titularId: string | null = null) =>
+    ['configuracao-financeira', titularId ?? 'global'] as const,
+
+  configuracaoFinanceiraTodas: () => ['configuracao-financeira'] as const,
 
   contas: (incluirInativas = false) => ['contas', incluirInativas] as const,
 
@@ -42,15 +62,18 @@ export const queryKeys = {
 
   categoriaRegrasTodas: () => ['categorias', 'regras'] as const,
 
-  despesasRecorrentes: (incluirInativas = false) =>
-    ['recorrentes', 'despesas', incluirInativas] as const,
+  recorrencias: (direcao?: string, incluirInativas = false) =>
+    ['recorrencias', direcao ?? 'todas', incluirInativas] as const,
 
-  despesasRecorrentesTodas: () => ['recorrentes', 'despesas'] as const,
+  recorrenciasTodas: () => ['recorrencias'] as const,
 
-  receitasRecorrentes: (incluirInativas = false) =>
-    ['recorrentes', 'receitas', incluirInativas] as const,
+  recorrenciaDetalhe: (id: string) => ['recorrencias', 'detalhe', id] as const,
 
-  receitasRecorrentesTodas: () => ['recorrentes', 'receitas'] as const,
+  recorrenciaOcorrencias: (id: string, meses = 12, ate?: string) =>
+    ['recorrencias', 'ocorrencias', id, meses, ate ?? 'atual'] as const,
+
+  recorrenciasResumoMes: (competencia: string, titularId: string | null = null) =>
+    ['recorrencias', 'resumo', competencia, titularId ?? 'todos'] as const,
 
   previstos: () => ['previstos'] as const,
 
@@ -65,16 +88,25 @@ export const queryKeys = {
   documentos: (pagina: number, tamanhoPagina: number, competencia?: string, contaId?: string) =>
     ['documentos', pagina, tamanhoPagina, competencia ?? 'todas', contaId ?? 'todas'] as const,
 
+  documento: (id: string) => ['documentos', 'detalhe', id] as const,
+
+  resumoCompetencias: (limite = 12) => ['documentos', 'competencias', limite] as const,
+
   documentosTodos: () => ['documentos'] as const,
 
-  arquivos: (paginacao: PaginacaoParams) => ['arquivos', paginacao.pagina, paginacao.tamanhoPagina] as const,
+  arquivos: (paginacao: PaginacaoParams, competencia?: string | null) =>
+    ['arquivos', paginacao.pagina, paginacao.tamanhoPagina, competencia ?? 'todas'] as const,
 
   /** Prefixo de todas as páginas de arquivos, usado para invalidar a lista inteira. */
   arquivosTodos: () => ['arquivos'] as const,
 
   cobertura: (competencia: string) => ['cobertura', competencia] as const,
 
+  coberturaTodas: () => ['cobertura'] as const,
+
   revisao: (competencia: string) => ['revisao', competencia] as const,
+
+  revisaoTodas: () => ['revisao'] as const,
 
   lancamentos: (filtro: LancamentoFiltro = {}) =>
     ['lancamentos', filtro.status ?? 'todos', filtro.competencia ?? 'todas'] as const,
@@ -84,20 +116,39 @@ export const queryKeys = {
 
   lancamento: (id: string) => ['lancamentos', 'detalhe', id] as const,
 
+  transacoes: (filtro: TransacaoFiltro = {}) =>
+    [
+      'transacoes',
+      filtro.competencia ?? 'todas',
+      filtro.contaId ?? 'todas',
+      filtro.categoriaId ?? 'todas',
+      filtro.documentoId ?? 'todos',
+      filtro.revisao ?? 'todas',
+      filtro.busca ?? '',
+      filtro.apenasSemRecorrencia ?? false,
+      filtro.ignorada ?? 'todas',
+      filtro.pagina ?? 1,
+      filtro.tamanhoPagina ?? 20,
+    ] as const,
+
+  transacoesTodos: () => ['transacoes'] as const,
+
   conciliacaoSugestoes: (competencia: string) => ['conciliacao', 'sugestoes', competencia] as const,
 
   /** Prefixo de todas as consultas de conciliação, usado após confirmar ou reverter. */
   conciliacaoTodos: () => ['conciliacao'] as const,
 
-  fluxoCaixaProjecao: (competencia: string, meses: number) =>
-    ['fluxo-caixa', 'projecao', competencia, meses] as const,
+  fluxoCaixaProjecao: (competencia: string, meses: number, titularId: string | null = null) =>
+    ['fluxo-caixa', 'projecao', competencia, meses, titularId ?? 'todos'] as const,
 
-  fluxoCaixaLimites: (competencia: string) => ['fluxo-caixa', 'limites', competencia] as const,
+  fluxoCaixaLimites: (competencia: string, titularId: string | null = null) =>
+    ['fluxo-caixa', 'limites', competencia, titularId ?? 'todos'] as const,
 
   /** Prefixo de projeção e limites, usado por escritas que mudam o fluxo futuro. */
   fluxoCaixaTodos: () => ['fluxo-caixa'] as const,
 
-  relatorio: (competencia: string) => ['relatorios', competencia] as const,
+  relatorio: (competencia: string, titularId: string | null = null) =>
+    ['relatorios', competencia, titularId ?? 'todos'] as const,
 
   /** Prefixo de todos os relatórios mensais, usado por ações que cruzam competências. */
   relatoriosTodos: () => ['relatorios'] as const,

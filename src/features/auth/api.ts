@@ -34,3 +34,8 @@ export async function emitirTokenDev(requisicao: RequisicaoToken): Promise<Token
 export async function entrarComSenha(requisicao: RequisicaoLogin): Promise<TokenDev> {
   return expectOk(await api.POST('/api/auth/login', { body: requisicao }))
 }
+
+/** Encerra a sessão removendo o cookie `HttpOnly` no servidor (`POST /api/auth/logout`). */
+export async function encerrarSessao(): Promise<void> {
+  await api.POST('/api/auth/logout')
+}

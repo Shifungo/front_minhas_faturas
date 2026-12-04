@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { DataTable, type ColunaDataTable } from '@/components/DataTable'
 import { ErrorState } from '@/components/ErrorState'
 import { KpiCard } from '@/components/KpiCard'
 import { MoneyText } from '@/components/MoneyText'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatCompetencia } from '@/lib/competencia'
@@ -9,6 +12,7 @@ import {
   HORIZONTE_PADRAO_MESES,
   HORIZONTES_DISPONIVEIS,
   type HorizonteMeses,
+  type ProjecaoTitularResposta,
 } from '@/features/fluxo-caixa/api'
 import { LimitesCard } from '@/features/fluxo-caixa/LimitesCard'
 import { ProjecaoChart } from '@/features/fluxo-caixa/ProjecaoChart'
@@ -30,24 +34,106 @@ const ROTULO_HORIZONTE: Record<HorizonteMeses, string> = {
 
 interface FluxoCaixaPageProps {
   readonly competencia: string | null
+  readonly titularId?: string | null
+  readonly seletorTitular?: ReactNode
+}
+
+const COLUNAS_POR_TITULAR: readonly ColunaDataTable<ProjecaoTitularResposta>[] = [
+  {
+    id: 'titular',
+    cabecalho: 'Titular',
+    ordenarPor: (item) => item.nome,
+    celula: (item) => (
+      <div className="flex items-center gap-2">
+        <span className="font-medium">{item.nome}</span>
+        {item.ehProprio ? <Badge variant="secondary">Principal</Badge> : null}
+      </div>
+    ),
+  },
+  {
+    id: 'receitas',
+    cabecalho: 'Receitas',
+    alinhamento: 'right',
+    ordenarPor: (item) => Number(item.competencias[0]?.receitas ?? 0),
+    celula: (item) => <MoneyText value={Number(item.competencias[0]?.receitas ?? 0)} />,
+  },
+  {
+    id: 'fixas',
+    cabecalho: 'Fixas',
+    alinhamento: 'right',
+    ordenarPor: (item) => Number(item.competencias[0]?.fixas ?? 0),
+    celula: (item) => <MoneyText value={Number(item.competencias[0]?.fixas ?? 0)} />,
+  },
+  {
+    id: 'parcelas',
+    cabecalho: 'Parcelas',
+    alinhamento: 'right',
+    ordenarPor: (item) => Number(item.competencias[0]?.parcelas ?? 0),
+    celula: (item) => <MoneyText value={Number(item.competencias[0]?.parcelas ?? 0)} />,
+  },
+  {
+    id: 'meta',
+    cabecalho: 'Meta',
+    alinhamento: 'right',
+    ordenarPor: (item) => Number(item.competencias[0]?.meta ?? 0),
+    celula: (item) => <MoneyText value={Number(item.competencias[0]?.meta ?? 0)} />,
+  },
+  {
+    id: 'saldoMinimo',
+    cabecalho: 'Saldo mínimo',
+    alinhamento: 'right',
+    ordenarPor: (item) => Number(item.saldoMinimoProjetado),
+    celula: (item) => {
+      const saldoMinimo = Number(item.saldoMinimoProjetado)
+      return <MoneyText value={saldoMinimo} tone={saldoMinimo < 0 ? 'negative' : 'neutral'} />
+    },
+  },
+]
+
+function ResumoPorTitularCard({ itens }: { readonly itens: readonly ProjecaoTitularResposta[] }) {
+  if (itens.length === 0) {
+    return null
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Detalhamento por titular</CardTitle>
+        <CardDescription>
+          Totais da primeira competência do horizonte e menor saldo acumulado por titular (calculados
+          pela API).
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <DataTable
+          dados={itens}
+          colunas={COLUNAS_POR_TITULAR}
+          chaveLinha={(item) => item.titularId}
+        />
+      </CardContent>
+    </Card>
+  )
 }
 
 /**
- * Fluxo de caixa (`docs/08-frontend.md` §7).
+ * Fluxo de caixa (`docs/08-frontend.md` §7 e `AD-10`).
  *
  * Reúne as três leituras prontas do backend: projeção do horizonte, limites do
- * gasto variável e relatório da competência. A projeção sempre parte da
- * competência corrente da API, então a tela avisa que o seletor da barra afeta
- * só limites e relatório. Sem `?competencia=` na URL a competência efetiva vem
- * de `/fluxo-caixa/limites` — o navegador nunca deduz o mês (§9, regra 8).
+ * gasto variável e relatório da competência. O seletor global de titular filtra
+ * as três consultas; no modo consolidado (`titularId = null`), exibe também o
+ * detalhamento `porTitular[]` devolvido pela API.
  */
-export function FluxoCaixaPage({ competencia }: FluxoCaixaPageProps) {
+export function FluxoCaixaPage({
+  competencia,
+  titularId = null,
+  seletorTitular = null,
+}: FluxoCaixaPageProps) {
   const [meses, setMeses] = useState<HorizonteMeses>(HORIZONTE_PADRAO_MESES)
 
-  const projecao = useProjecao(competencia, meses)
-  const limites = useLimites(competencia)
+  const projecao = useProjecao(competencia, meses, titularId)
+  const limites = useLimites(competencia, titularId)
   const competenciaEfetiva = competencia ?? limites.data?.competencia ?? null
-  const relatorio = useRelatorioCompetencia(competenciaEfetiva)
+  const relatorio = useRelatorioCompetencia(competenciaEfetiva, titularId)
 
   function renderizarProjecao() {
     if (projecao.data === undefined) {
@@ -59,6 +145,7 @@ export function FluxoCaixaPage({ competencia }: FluxoCaixaPageProps) {
     }
 
     const saldoMinimo = Number(projecao.data.saldoMinimoProjetado)
+    const porTitular = projecao.data.porTitular ?? []
 
     return (
       <div className="space-y-4">
@@ -75,6 +162,9 @@ export function FluxoCaixaPage({ competencia }: FluxoCaixaPageProps) {
           />
         </div>
         <ProjecaoChart projecao={projecao.data} />
+        {titularId === null && porTitular.length > 0 ? (
+          <ResumoPorTitularCard itens={porTitular} />
+        ) : null}
       </div>
     )
   }
@@ -134,20 +224,23 @@ export function FluxoCaixaPage({ competencia }: FluxoCaixaPageProps) {
               reserva.
             </p>
           </div>
-          <div className="w-40 space-y-1.5">
-            <Label htmlFor="horizonte">Horizonte</Label>
-            <select
-              id="horizonte"
-              className={CLASSE_SELECT}
-              value={meses}
-              onChange={(evento) => setMeses(Number(evento.target.value) as HorizonteMeses)}
-            >
-              {HORIZONTES_DISPONIVEIS.map((opcao) => (
-                <option key={opcao} value={opcao}>
-                  {ROTULO_HORIZONTE[opcao]}
-                </option>
-              ))}
-            </select>
+          <div className="flex flex-wrap items-end gap-3">
+            {seletorTitular}
+            <div className="w-40 space-y-1.5">
+              <Label htmlFor="horizonte">Horizonte</Label>
+              <select
+                id="horizonte"
+                className={CLASSE_SELECT}
+                value={meses}
+                onChange={(evento) => setMeses(Number(evento.target.value) as HorizonteMeses)}
+              >
+                {HORIZONTES_DISPONIVEIS.map((opcao) => (
+                  <option key={opcao} value={opcao}>
+                    {ROTULO_HORIZONTE[opcao]}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 

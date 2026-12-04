@@ -5,7 +5,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import type { CategoriaCatalogo, ContaCatalogo } from '@/lib/api/catalogo'
+import {
+  rotuloContaCatalogo,
+  type CategoriaCatalogo,
+  type ContaCatalogo,
+  type TitularCatalogo,
+} from '@/lib/api/catalogo'
 import { formatCompetencia } from '@/lib/competencia'
 import type { RequisicaoLancamento } from '@/features/lancamentos/api'
 import { esquemaLancamento, mensagensDeErro } from '@/features/lancamentos/validacao'
@@ -46,6 +51,7 @@ function camposIniciais(contaId: string): CamposLancamento {
 interface LancamentoFormProps {
   readonly contas: readonly ContaCatalogo[]
   readonly categorias: readonly CategoriaCatalogo[]
+  readonly titulares?: readonly TitularCatalogo[]
   readonly competencia: string | null
   readonly enviando: boolean
   readonly aoEnviar: (requisicao: RequisicaoLancamento) => void
@@ -60,6 +66,7 @@ interface LancamentoFormProps {
 export function LancamentoForm({
   contas,
   categorias,
+  titulares = [],
   competencia,
   enviando,
   aoEnviar,
@@ -130,7 +137,7 @@ export function LancamentoForm({
               <option value="">Selecione…</option>
               {contas.map((conta) => (
                 <option key={conta.id} value={conta.id}>
-                  {conta.nome}
+                  {rotuloContaCatalogo(conta, titulares)}
                 </option>
               ))}
             </select>

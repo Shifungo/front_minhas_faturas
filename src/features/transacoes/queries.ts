@@ -1,34 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { obterCatalogo } from '@/lib/api/catalogo'
-import { queryKeys, type LancamentoFiltro } from '@/lib/api/query-keys'
+import { queryKeys, type TransacaoFiltro } from '@/lib/api/query-keys'
 import {
+  criarRecorrenciaDaTransacao,
   editarTransacao,
+  listarRecorrenciasParaVinculo,
   listarTransacoes,
+  type RequisicaoCriarRecorrenciaTransacao,
   type RequisicaoEdicaoTransacao,
 } from '@/features/transacoes/api'
 
-/**
- * Estado de servidor da visão consolidada.
- *
- * A chave é a mesma do log de lançamentos porque o endpoint é o mesmo: editar
- * aqui atualiza a lista lá, sem cache duplicado.
- */
-
 const INTERVALO_CATALOGO_MS = 5 * 60 * 1000
 
-export function useTransacoes(filtro: LancamentoFiltro) {
+export function useTransacoes(filtro: TransacaoFiltro) {
   return useQuery({
-    queryKey: queryKeys.lancamentos(filtro),
+    queryKey: queryKeys.transacoes(filtro),
     queryFn: () => listarTransacoes(filtro),
   })
 }
 
-/** Contas e categorias para o filtro e o formulário de edição. */
 export function useCatalogoDasTransacoes() {
   return useQuery({
     queryKey: queryKeys.catalogo(),
     queryFn: obterCatalogo,
     staleTime: INTERVALO_CATALOGO_MS,
+  })
+}
+
+export function useRecorrenciasParaTransacoes() {
+  return useQuery({
+    queryKey: queryKeys.recorrencias(undefined, false),
+    queryFn: listarRecorrenciasParaVinculo,
   })
 }
 
@@ -45,10 +47,33 @@ export function useEditarTransacao() {
       editarTransacao(id, requisicao),
     onSuccess: () =>
       Promise.all([
-        cliente.invalidateQueries({ queryKey: queryKeys.lancamentosTodos() }),
+        cliente.invalidateQueries({ queryKey: queryKeys.transacoesTodos() }),
+        cliente.invalidateQueries({ queryKey: queryKeys.documentosTodos() }),
+        cliente.invalidateQueries({ queryKey: queryKeys.revisaoTodas() }),
         cliente.invalidateQueries({ queryKey: queryKeys.conciliacaoTodos() }),
         cliente.invalidateQueries({ queryKey: queryKeys.relatoriosTodos() }),
         cliente.invalidateQueries({ queryKey: queryKeys.fluxoCaixaTodos() }),
+        cliente.invalidateQueries({ queryKey: queryKeys.categoriaRegrasTodas() }),
+        cliente.invalidateQueries({ queryKey: queryKeys.recorrenciasTodas() }),
+        cliente.invalidateQueries({ queryKey: queryKeys.alertasTodos() }),
+        cliente.invalidateQueries({ queryKey: queryKeys.resumoDiarioTodos() }),
+      ]),
+  })
+}
+
+export function useCriarRecorrenciaDaTransacao() {
+  const cliente = useQueryClient()
+
+  return useMutation({
+    mutationFn: (requisicao: RequisicaoCriarRecorrenciaTransacao) =>
+      criarRecorrenciaDaTransacao(requisicao),
+    onSuccess: () =>
+      Promise.all([
+        cliente.invalidateQueries({ queryKey: queryKeys.transacoesTodos() }),
+        cliente.invalidateQueries({ queryKey: queryKeys.recorrenciasTodas() }),
+        cliente.invalidateQueries({ queryKey: queryKeys.categoriaRegrasTodas() }),
+        cliente.invalidateQueries({ queryKey: queryKeys.fluxoCaixaTodos() }),
+        cliente.invalidateQueries({ queryKey: queryKeys.alertasTodos() }),
       ]),
   })
 }

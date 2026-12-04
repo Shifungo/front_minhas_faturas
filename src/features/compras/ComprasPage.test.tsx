@@ -37,6 +37,7 @@ function montarCatalogo(): Catalogo {
         tipo: 'ContaCorrente',
         cor: '#2563eb',
         geraFaturaMensal: false,
+        titularId: 'titular-1',
       },
     ],
     categorias: [
@@ -50,6 +51,7 @@ function montarCatalogo(): Catalogo {
         cor: '#16a34a',
       },
     ],
+    titulares: [],
   }
 }
 

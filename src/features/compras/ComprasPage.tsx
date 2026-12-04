@@ -19,6 +19,7 @@ import {
 
 interface ComprasPageProps {
   readonly competencia: string | null
+  readonly embutida?: boolean
 }
 
 /**
@@ -28,7 +29,7 @@ interface ComprasPageProps {
  * (`GET /api/compras/{id}`). O parcelamento exibido é sempre o que a API
  * gerou.
  */
-export function ComprasPage({ competencia }: ComprasPageProps) {
+export function ComprasPage({ competencia, embutida = false }: ComprasPageProps) {
   const [idConsulta, setIdConsulta] = useState('')
   const [criada, setCriada] = useState<CompraResposta | null>(null)
   const [mensagem, setMensagem] = useState<string | null>(null)
@@ -39,6 +40,7 @@ export function ComprasPage({ competencia }: ComprasPageProps) {
 
   const contas = catalogo.data?.contas ?? []
   const categorias = catalogo.data?.categorias ?? []
+  const titulares = catalogo.data?.titulares ?? []
 
   function registrar(requisicao: RequisicaoCompra) {
     setMensagem(null)
@@ -96,13 +98,15 @@ export function ComprasPage({ competencia }: ComprasPageProps) {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Compras</h1>
-        <p className="text-sm text-muted-foreground">
-          Compras parceladas e o impacto de cada parcela nas competências futuras. A primeira
-          parcela usa {competenciaExibida} como sugestão de competência.
-        </p>
-      </header>
+      {embutida ? null : (
+        <header className="space-y-1">
+          <h1 className="text-2xl font-semibold">Compras</h1>
+          <p className="text-sm text-muted-foreground">
+            Compras parceladas e o impacto de cada parcela nas competências futuras. A primeira
+            parcela usa {competenciaExibida} como sugestão de competência.
+          </p>
+        </header>
+      )}
 
       {mensagem ? (
         <Alert>
@@ -136,6 +140,7 @@ export function ComprasPage({ competencia }: ComprasPageProps) {
         key={contas.length > 0 ? 'catalogo-pronto' : 'catalogo-vazio'}
         contas={contas}
         categorias={categorias}
+        titulares={titulares}
         competencia={competencia}
         enviando={criar.isPending}
         aoEnviar={registrar}

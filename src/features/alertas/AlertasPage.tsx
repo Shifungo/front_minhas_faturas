@@ -1,17 +1,10 @@
 import { useState } from 'react'
 import { AlertTriangleIcon, BellRingIcon, CheckCircle2Icon } from 'lucide-react'
+import { DataTable, type ColunaDataTable } from '@/components/DataTable'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
 import { StatusBadge } from '@/components/StatusBadge'
@@ -19,7 +12,7 @@ import type { AlertaFiltro } from '@/lib/api/query-keys'
 import { formatCompetencia } from '@/lib/competencia'
 import { formatarDataHora } from '@/lib/formatos'
 import { isApiError, problemDetailText } from '@/lib/problem-details'
-import type { TipoAlerta } from '@/features/alertas/api'
+import type { AlertaResposta, TipoAlerta } from '@/features/alertas/api'
 import { useAlertas, useGerarAlertas, useResolverAlerta } from '@/features/alertas/queries'
 
 const CLASSE_SELECT =
@@ -46,14 +39,88 @@ const ROTULO_ALERTA: Record<TipoAlerta, string> = {
   LancamentoNaoLocalizado: 'Lançamento não localizado',
   ReservaRisco: 'Reserva em risco',
   OrcamentoEstourado: 'Orçamento estourado',
+  RecorrenciaAusente: 'Recorrência ausente',
+  RecorrenciaValorAlterado: 'Valor alterado em fixa',
+}
+
+const ORDEM_SEVERIDADE: Record<string, number> = {
+  Baixa: 1,
+  Media: 2,
+  Alta: 3,
 }
 
 function descreverTotal(total: number): string {
   return total === 1 ? '1 alerta' : `${total} alertas`
 }
 
+function criarColunasAlertas(
+  resolvendo: boolean,
+  aoResolver: (id: string) => void,
+): readonly ColunaDataTable<AlertaResposta>[] {
+  return [
+    {
+      id: 'tipo',
+      cabecalho: 'Tipo',
+      ordenarPor: (alerta) => ROTULO_ALERTA[alerta.tipo] ?? alerta.tipo,
+      classeCelula: 'font-medium',
+      celula: (alerta) => ROTULO_ALERTA[alerta.tipo],
+    },
+    {
+      id: 'severidade',
+      cabecalho: 'Severidade',
+      ordenarPor: (alerta) => ORDEM_SEVERIDADE[alerta.severidade] ?? 0,
+      celula: (alerta) => <StatusBadge status={alerta.severidade} />,
+    },
+    {
+      id: 'mensagem',
+      cabecalho: 'Mensagem',
+      ordenarPor: (alerta) => alerta.mensagem,
+      classeCelula: 'max-w-md whitespace-normal text-sm',
+      celula: (alerta) => alerta.mensagem,
+    },
+    {
+      id: 'competencia',
+      cabecalho: 'Competência',
+      ordenarPor: (alerta) => alerta.competencia,
+      classeCelula: 'tabular-nums',
+      celula: (alerta) => formatCompetencia(alerta.competencia),
+    },
+    {
+      id: 'criadoEm',
+      cabecalho: 'Criado em',
+      ordenarPor: (alerta) => alerta.criadoEm,
+      classeCelula: 'tabular-nums',
+      celula: (alerta) => formatarDataHora(alerta.criadoEm),
+    },
+    {
+      id: 'acao',
+      cabecalho: 'Ação',
+      celula: (alerta) =>
+        alerta.resolvido ? (
+          <span className="text-xs text-muted-foreground">
+            {alerta.resolvidoEm === null
+              ? 'Resolvido'
+              : `Resolvido em ${formatarDataHora(alerta.resolvidoEm)}`}
+          </span>
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={resolvendo}
+            onClick={() => aoResolver(alerta.id)}
+          >
+            <CheckCircle2Icon aria-hidden="true" />
+            Resolver
+          </Button>
+        ),
+    },
+  ]
+}
+
 interface AlertasPageProps {
   readonly competencia: string | null
+  readonly embutida?: boolean
 }
 
 /**
@@ -63,7 +130,7 @@ interface AlertasPageProps {
  * uma nova geração. Nenhum alerta é criado, deduplicado ou classificado no
  * navegador (§9, regra 8).
  */
-export function AlertasPage({ competencia }: AlertasPageProps) {
+export function AlertasPage({ competencia, embutida = false }: AlertasPageProps) {
   const [situacao, setSituacao] = useState('')
   const [mensagem, setMensagem] = useState<string | null>(null)
 
@@ -113,55 +180,17 @@ export function AlertasPage({ competencia }: AlertasPageProps) {
       )
     }
 
+    const colunas = criarColunasAlertas(resolver.isPending, resolverItem)
+
     return (
-      <div className="overflow-x-auto" data-testid="alertas-lista">
-        <Table>
-          <caption className="sr-only">Alertas da competência</caption>
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">Tipo</TableHead>
-              <TableHead scope="col">Severidade</TableHead>
-              <TableHead scope="col">Mensagem</TableHead>
-              <TableHead scope="col">Competência</TableHead>
-              <TableHead scope="col">Criado em</TableHead>
-              <TableHead scope="col">Ação</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {itens.map((alerta) => (
-              <TableRow key={alerta.id} data-testid="alerta-linha">
-                <TableCell className="font-medium">{ROTULO_ALERTA[alerta.tipo]}</TableCell>
-                <TableCell>
-                  <StatusBadge status={alerta.severidade} />
-                </TableCell>
-                <TableCell className="max-w-md whitespace-normal text-sm">{alerta.mensagem}</TableCell>
-                <TableCell className="tabular-nums">{formatCompetencia(alerta.competencia)}</TableCell>
-                <TableCell className="tabular-nums">{formatarDataHora(alerta.criadoEm)}</TableCell>
-                <TableCell>
-                  {alerta.resolvido ? (
-                    <span className="text-xs text-muted-foreground">
-                      {alerta.resolvidoEm === null
-                        ? 'Resolvido'
-                        : `Resolvido em ${formatarDataHora(alerta.resolvidoEm)}`}
-                    </span>
-                  ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={resolver.isPending}
-                      onClick={() => resolverItem(alerta.id)}
-                    >
-                      <CheckCircle2Icon aria-hidden="true" />
-                      Resolver
-                    </Button>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        dados={itens}
+        colunas={colunas}
+        chaveLinha={(alerta) => alerta.id}
+        legenda="Alertas da competência"
+        testId="alertas-lista"
+        testIdLinha="alerta-linha"
+      />
     )
   }
 
@@ -170,13 +199,15 @@ export function AlertasPage({ competencia }: AlertasPageProps) {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Alertas</h1>
-        <p className="text-sm text-muted-foreground">
-          Alertas de {competenciaExibida}: documento ausente, divergência de fatura, pacing,
-          parcelas, lançamentos, reserva e orçamento.
-        </p>
-      </header>
+      {embutida ? null : (
+        <header className="space-y-1">
+          <h1 className="text-2xl font-semibold">Alertas</h1>
+          <p className="text-sm text-muted-foreground">
+            Alertas de {competenciaExibida}: documento ausente, divergência de fatura, pacing,
+            parcelas, lançamentos, reserva e orçamento.
+          </p>
+        </header>
+      )}
 
       {mensagem ? (
         <Alert>
